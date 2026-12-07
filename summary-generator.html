@@ -1265,76 +1265,40 @@
      JAVASCRIPT
 ========================================================= -->
 <script>
-    /* =========================================================
-   DEBUG MODE
+/* =========================================================
+   POSITION SUMMARY SYSTEM
+   Works for any Schools Division (not tied to Cavite).
 ========================================================= */
-
-const DEBUG_MODE = true;
-
-function debugLog(...args) {
-    if (DEBUG_MODE) {
-        console.log("[POSITION SUMMARY]", ...args);
-    }
-}
-
-function debugWarn(...args) {
-    if (DEBUG_MODE) {
-        console.warn("[POSITION SUMMARY]", ...args);
-    }
-}
-
-function debugError(...args) {
-    console.error("[POSITION SUMMARY]", ...args);
-}
-
-function debugGroup(title, callback) {
-    if (!DEBUG_MODE) {
-        callback();
-        return;
-    }
-
-    console.group(`[POSITION SUMMARY] ${title}`);
-
-    try {
-        callback();
-    }
-    finally {
-        console.groupEnd();
-    }
-}
-
 
 /* =========================================================
-   GLOBAL ERROR DEBUGGER
+   DEBUG MODE  (set to false for production use)
 ========================================================= */
 
-window.addEventListener("error", function(event) {
+const DEBUG_MODE = false;
 
-    console.error(
-        "[POSITION SUMMARY] GLOBAL JAVASCRIPT ERROR",
-        {
-            message: event.message,
-            filename: event.filename,
-            line: event.lineno,
-            column: event.colno,
-            error: event.error
-        }
-    );
+function debugLog(...args)  { if (DEBUG_MODE) console.log("[POSITION SUMMARY]", ...args); }
+function debugWarn(...args) { if (DEBUG_MODE) console.warn("[POSITION SUMMARY]", ...args); }
+function debugError(...args){ console.error("[POSITION SUMMARY]", ...args); }
 
+function debugGroup(title, callback) {
+    if (!DEBUG_MODE) { callback(); return; }
+    console.group(`[POSITION SUMMARY] ${title}`);
+    try { callback(); } finally { console.groupEnd(); }
+}
+
+window.addEventListener("error", function (event) {
+    console.error("[POSITION SUMMARY] GLOBAL JAVASCRIPT ERROR", {
+        message: event.message,
+        filename: event.filename,
+        line: event.lineno,
+        column: event.colno,
+        error: event.error
+    });
 });
 
-
-window.addEventListener(
-    "unhandledrejection",
-    function(event) {
-
-        console.error(
-            "[POSITION SUMMARY] UNHANDLED PROMISE ERROR",
-            event.reason
-        );
-
-    }
-);
+window.addEventListener("unhandledrejection", function (event) {
+    console.error("[POSITION SUMMARY] UNHANDLED PROMISE ERROR", event.reason);
+});
 
 
 /* =========================================================
@@ -1342,29 +1306,13 @@ window.addEventListener(
 ========================================================= */
 
 let workbook = null;
-
 let currentData = [];
-
 let generatedSummary = [];
 
-
 let positionFilters = {
-
-    "NON-TEACHING": {
-        enabled: true,
-        positions: {}
-    },
-
-    "TEACHING": {
-        enabled: true,
-        positions: {}
-    },
-
-    "TEACHING RELATED": {
-        enabled: true,
-        positions: {}
-    }
-
+    "NON-TEACHING":     { enabled: true, positions: {} },
+    "TEACHING":         { enabled: true, positions: {} },
+    "TEACHING RELATED": { enabled: true, positions: {} }
 };
 
 
@@ -1373,16 +1321,7 @@ let positionFilters = {
 ========================================================= */
 
 const functionalDivisionOrder = [
-
-    "OSDS",
-    "SGOD",
-    "CID",
-    "KINDER",
-    "ALS",
-    "ELEM",
-    "JHS",
-    "SHS"
-
+    "OSDS", "SGOD", "CID", "KINDER", "ALS", "ELEM", "JHS", "SHS"
 ];
 
 
@@ -1393,205 +1332,112 @@ const functionalDivisionOrder = [
 const predefinedPositions = {
 
     "TEACHING": [
+        "TEACHER I", "TEACHER II", "TEACHER II (CT)", "TEACHER III", "TEACHER III (CT)",
+        "TEACHER IV", "TEACHER V", "TEACHER VI", "TEACHER VII", "TEACHER VIII",
 
-        "TEACHER I",
-        "TEACHER II",
-        "TEACHER II (CT)",
-        "TEACHER III",
-        "TEACHER III (CT)",
-        "TEACHER IV",
-        "TEACHER V",
-        "TEACHER VI",
-        "TEACHER VII",
-        "TEACHER VIII",
+        "MASTER TEACHER I", "MASTER TEACHER II", "MASTER TEACHER III", "MASTER TEACHER IV",
+        "MASTER TEACHER V", "MASTER TEACHER VI", "MASTER TEACHER VII", "MASTER TEACHER VIII",
 
-        "MASTER TEACHER I",
-        "MASTER TEACHER II",
-        "MASTER TEACHER III",
-        "MASTER TEACHER IV",
-        "MASTER TEACHER V",
-        "MASTER TEACHER VI",
-        "MASTER TEACHER VII",
-        "MASTER TEACHER VIII",
-
-        "SPECIAL EDUCATION TEACHER",
-        "SPECIAL EDUCATION TEACHER I",
-        "SPECIAL EDUCATION TEACHER II",
-        "SPECIAL EDUCATION TEACHER III",
-        "SPECIAL EDUCATION TEACHER IV",
-        "SPECIAL EDUCATION TEACHER V",
-        "SPECIAL EDUCATION TEACHER VI",
+        "SPECIAL EDUCATION TEACHER", "SPECIAL EDUCATION TEACHER I", "SPECIAL EDUCATION TEACHER II",
+        "SPECIAL EDUCATION TEACHER III", "SPECIAL EDUCATION TEACHER IV",
+        "SPECIAL EDUCATION TEACHER V", "SPECIAL EDUCATION TEACHER VI",
         "SPECIAL SCIENCE TEACHER I",
 
-        "KINDERGARTEN TEACHER",
-        "ELEMENTARY TEACHER",
-        "JUNIOR HIGH SCHOOL TEACHER",
-        "SENIOR HIGH SCHOOL TEACHER"
-
+        "KINDERGARTEN TEACHER", "ELEMENTARY TEACHER",
+        "JUNIOR HIGH SCHOOL TEACHER", "SENIOR HIGH SCHOOL TEACHER"
     ],
 
-
     "NON-TEACHING": [
+        "ACCOUNTANT", "ACCOUNTANT I", "ACCOUNTANT III",
 
-        "ACCOUNTANT",
-        "ACCOUNTANT I",
-        "ACCOUNTANT III",
+        "ADMINISTRATIVE AIDE", "ADMINISTRATIVE AIDE I", "ADMINISTRATIVE AIDE I (CT)",
+        "ADMINISTRATIVE AIDE II", "ADMINISTRATIVE AIDE III", "ADMINISTRATIVE AIDE IV",
+        "ADMINISTRATIVE AIDE IV (CT)", "ADMINISTRATIVE AIDE V", "ADMINISTRATIVE AIDE VI",
 
-        "ADMINISTRATIVE AIDE",
-        "ADMINISTRATIVE AIDE I",
-        "ADMINISTRATIVE AIDE I (CT)",
-        "ADMINISTRATIVE AIDE II",
-        "ADMINISTRATIVE AIDE III",
-        "ADMINISTRATIVE AIDE IV",
-        "ADMINISTRATIVE AIDE IV (CT)",
-        "ADMINISTRATIVE AIDE V",
-        "ADMINISTRATIVE AIDE VI",
+        "ADMINISTRATIVE ASSISTANT I", "ADMINISTRATIVE ASSISTANT II", "ADMINISTRATIVE ASSISTANT III",
+        "ADMINISTRATIVE ASSISTANT IV", "ADMINISTRATIVE ASSISTANT V",
 
-        "ADMINISTRATIVE ASSISTANT I",
-        "ADMINISTRATIVE ASSISTANT II",
-        "ADMINISTRATIVE ASSISTANT III",
-        "ADMINISTRATIVE ASSISTANT IV",
-        "ADMINISTRATIVE ASSISTANT V",
-
-        "ADMINISTRATIVE OFFICER I",
-        "ADMINISTRATIVE OFFICER II",
-        "ADMINISTRATIVE OFFICER III",
-        "ADMINISTRATIVE OFFICER IV",
-        "ADMINISTRATIVE OFFICER V",
-        "ADMINISTRATIVE OFFICER VI",
+        "ADMINISTRATIVE OFFICER I", "ADMINISTRATIVE OFFICER II", "ADMINISTRATIVE OFFICER III",
+        "ADMINISTRATIVE OFFICER IV", "ADMINISTRATIVE OFFICER V", "ADMINISTRATIVE OFFICER VI",
         "ADMINISTRATIVE OFFICER VII",
 
-        "BUDGET OFFICER",
-        "CASHIER",
-        "BOOKKEEPER",
-        "DISBURSING OFFICER",
-        "SUPPLY OFFICER",
-        "PROPERTY CUSTODIAN",
+        "BUDGET OFFICER", "CASHIER", "BOOKKEEPER", "DISBURSING OFFICER",
+        "SUPPLY OFFICER", "PROPERTY CUSTODIAN",
 
-        "UTILITY WORKER",
-        "DRIVER",
+        "UTILITY WORKER", "DRIVER",
 
-        "SECURITY GUARD",
-        "SECURITY GUARD I",
-        "SECURITY GUARD II",
+        "SECURITY GUARD", "SECURITY GUARD I", "SECURITY GUARD II",
 
-        "CLERK",
-        "RECORDS OFFICER",
-        "HR OFFICER",
-        "HUMAN RESOURCE MANAGEMENT OFFICER",
+        "CLERK", "RECORDS OFFICER", "HR OFFICER", "HUMAN RESOURCE MANAGEMENT OFFICER",
 
-        "WATCHMAN I",
-        "FARM WORKER I",
-        "HANDICRAFT WORKER II",
+        "WATCHMAN I", "FARM WORKER I", "HANDICRAFT WORKER II",
 
-        "ATTORNEY I",
-        "ATTORNEY II",
-        "ATTORNEY III",
+        "ATTORNEY I", "ATTORNEY II", "ATTORNEY III",
 
         "LEGAL ASSISTANT I",
 
-        "REGISTRAR",
-        "REGISTRAR I",
+        "REGISTRAR", "REGISTRAR I",
 
-        "INFORMATION TECHNOLOGY OFFICER",
-        "INFORMATION TECHNOLOGY OFFICER I",
+        "INFORMATION TECHNOLOGY OFFICER", "INFORMATION TECHNOLOGY OFFICER I",
 
-        "PROJECT DEVELOPMENT OFFICER I",
-        "PROJECT DEVELOPMENT OFFICER II",
+        "PROJECT DEVELOPMENT OFFICER I", "PROJECT DEVELOPMENT OFFICER II",
 
-        "DENTIST II",
-        "DENTAL AIDE (CT)",
+        "DENTIST II", "DENTAL AIDE (CT)",
 
         "NURSE II",
 
-        "MEDICAL OFFICER II",
-        "MEDICAL OFFICER III",
-        "MEDICAL OFFICER III (CT)",
+        "MEDICAL OFFICER II", "MEDICAL OFFICER III", "MEDICAL OFFICER III (CT)",
 
-        "ENGINEER I",
-        "ENGINEER II",
-        "ENGINEER III",
+        "ENGINEER I", "ENGINEER II", "ENGINEER III",
 
         "LABORATORY TECHNICIAN I",
 
-        "PLANNING OFFICER I",
-        "PLANNING OFFICER II",
-        "PLANNING OFFICER III",
+        "PLANNING OFFICER I", "PLANNING OFFICER II", "PLANNING OFFICER III",
 
         "SCHOOL ADMINISTRATIVE ASSISTANT"
-
     ],
 
-
     "TEACHING RELATED": [
+        "TEACHER AIDE", "TEACHING ASSISTANT", "LEARNING SUPPORT AIDE",
 
-        "TEACHER AIDE",
-        "TEACHING ASSISTANT",
-        "LEARNING SUPPORT AIDE",
-
-        "ALS TEACHER",
-        "ALS FACILITATOR",
-        "ALS TEACHER/FACILITATOR",
+        "ALS TEACHER", "ALS FACILITATOR", "ALS TEACHER/FACILITATOR",
 
         "PUBLIC SCHOOLS DISTRICT SUPERVISOR",
 
-        "EDUCATION PROGRAM SPECIALIST",
-        "EDUCATION PROGRAM SPECIALIST II",
+        "EDUCATION PROGRAM SPECIALIST", "EDUCATION PROGRAM SPECIALIST II",
         "EDUCATION PROGRAM SPECIALIST II (CT)",
 
         "SENIOR EDUCATION PROGRAM SPECIALIST",
 
-        "EDUCATION PROGRAM SUPERVISOR",
-        "CHIEF EDUCATION SUPERVISOR",
+        "EDUCATION PROGRAM SUPERVISOR", "CHIEF EDUCATION SUPERVISOR",
 
-        "SCHOOL PRINCIPAL",
-        "SCHOOL PRINCIPAL I",
-        "SCHOOL PRINCIPAL II",
-        "SCHOOL PRINCIPAL III",
-        "SCHOOL PRINCIPAL IV",
+        "SCHOOL PRINCIPAL", "SCHOOL PRINCIPAL I", "SCHOOL PRINCIPAL II",
+        "SCHOOL PRINCIPAL III", "SCHOOL PRINCIPAL IV",
 
-        "ASSISTANT SCHOOL PRINCIPAL I",
-        "ASSISTANT SCHOOL PRINCIPAL II",
+        "ASSISTANT SCHOOL PRINCIPAL I", "ASSISTANT SCHOOL PRINCIPAL II",
         "ASSISTANT SCHOOL PRINCIPAL III",
 
-        "HEAD TEACHER",
-        "HEAD TEACHER I",
-        "HEAD TEACHER II",
-        "HEAD TEACHER III",
-        "HEAD TEACHER IV",
-        "HEAD TEACHER V",
-        "HEAD TEACHER VI",
+        "HEAD TEACHER", "HEAD TEACHER I", "HEAD TEACHER II", "HEAD TEACHER III",
+        "HEAD TEACHER IV", "HEAD TEACHER V", "HEAD TEACHER VI",
 
         "CURRICULUM DEVELOPMENT SPECIALIST",
 
-        "SCHOOLS DIVISION SUPERINTENDENT",
-        "ASSISTANT SCHOOLS DIVISION SUPERINTENDENT",
+        "SCHOOLS DIVISION SUPERINTENDENT", "ASSISTANT SCHOOLS DIVISION SUPERINTENDENT",
 
-        "GUIDANCE COUNSELOR",
-        "GUIDANCE COUNSELOR I",
-        "GUIDANCE COUNSELOR II",
+        "GUIDANCE COUNSELOR", "GUIDANCE COUNSELOR I", "GUIDANCE COUNSELOR II",
         "GUIDANCE COUNSELOR III",
 
-        "GUIDANCE COORDINATOR",
-        "GUIDANCE COORDINATOR I",
-        "GUIDANCE COORDINATOR II",
-        "GUIDANCE COORDINATOR III",
-        "GUIDANCE COORDINATOR III (CT)",
+        "GUIDANCE COORDINATOR", "GUIDANCE COORDINATOR I", "GUIDANCE COORDINATOR II",
+        "GUIDANCE COORDINATOR III", "GUIDANCE COORDINATOR III (CT)",
 
-        "SCHOOL COUNSELOR ASSOCIATE",
-        "SCHOOL COUNSELOR ASSOCIATE I",
+        "SCHOOL COUNSELOR ASSOCIATE", "SCHOOL COUNSELOR ASSOCIATE I",
 
-        "LIBRARIAN I",
-        "LIBRARIAN II",
+        "LIBRARIAN I", "LIBRARIAN II",
 
-        "SCHOOL LIBRARIAN I",
-        "SCHOOL LIBRARIAN II",
-        "SCHOOL LIBRARIAN III",
+        "SCHOOL LIBRARIAN I", "SCHOOL LIBRARIAN II", "SCHOOL LIBRARIAN III",
 
         "SCHOOL PSYCHOLOGIST"
-
     ]
-
 };
 
 
@@ -1600,25 +1446,12 @@ const predefinedPositions = {
 ========================================================= */
 
 function getElement(id, required = true) {
-
     const element = document.getElementById(id);
-
     if (!element) {
-
-        if (required) {
-
-            debugError(
-                `REQUIRED HTML ELEMENT NOT FOUND: #${id}`
-            );
-
-        }
-
+        if (required) debugError(`REQUIRED HTML ELEMENT NOT FOUND: #${id}`);
         return null;
-
     }
-
     return element;
-
 }
 
 
@@ -1629,113 +1462,34 @@ function getElement(id, required = true) {
 function checkRequiredElements() {
 
     const requiredIds = [
-
-        "excelFile",
-        "sheetSelect",
-        "generateBtn",
-        "summaryDate",
-
-        "fileInfo",
-        "uploadedFileName",
-        "uploadedFileDetails",
-
-        "configurationSection",
-        "detectedColumns",
-        "columnInfo",
-
-        "positionFilterBtn",
-        "positionFilterModal",
-
-        "closePositionModalBtn",
-        "cancelPositionFilterBtn",
-        "applyPositionFilterBtn",
-        "resetPositionFilterBtn",
-
-        "nonTeachingList",
-        "teachingList",
-        "teachingRelatedList",
-
-        "nonTeachingCount",
-        "teachingCount",
-        "teachingRelatedCount",
-
-        "nonTeachingCategoryToggle",
-        "teachingCategoryToggle",
-        "teachingRelatedCategoryToggle",
-
-        "nonTeachingPanel",
-        "teachingPanel",
-        "teachingRelatedPanel",
-
+        "excelFile", "sheetSelect", "generateBtn", "summaryDate",
+        "fileInfo", "uploadedFileName", "uploadedFileDetails",
+        "configurationSection", "detectedColumns", "columnInfo",
+        "positionFilterBtn", "positionFilterModal",
+        "closePositionModalBtn", "cancelPositionFilterBtn",
+        "applyPositionFilterBtn", "resetPositionFilterBtn",
+        "nonTeachingList", "teachingList", "teachingRelatedList",
+        "nonTeachingCount", "teachingCount", "teachingRelatedCount",
+        "nonTeachingCategoryToggle", "teachingCategoryToggle", "teachingRelatedCategoryToggle",
+        "nonTeachingPanel", "teachingPanel", "teachingRelatedPanel",
         "positionSearch",
-
-        "summaryTableBody",
-        "summaryTableFooter",
-
-        "totalFilledCard",
-        "totalUnfilledCard",
-        "totalPositionsCard",
-        "vacancyRateCard",
-        "filledRateCard",
-
-        "summaryAsOf",
-        "summaryCards",
-        "summarySection",
-
+        "summaryTableBody", "summaryTableFooter",
+        "totalFilledCard", "totalUnfilledCard", "totalPositionsCard",
+        "vacancyRateCard", "filledRateCard",
+        "summaryAsOf", "summaryCards", "summarySection",
         "exportBtn"
-
     ];
 
-    const missing = [];
-
-    requiredIds.forEach(id => {
-
-        if (!document.getElementById(id)) {
-
-            missing.push(id);
-
-        }
-
-    });
-
+    const missing = requiredIds.filter(id => !document.getElementById(id));
 
     if (missing.length) {
-
-        console.error(
-            "================================================"
-        );
-
-        console.error(
-            "MISSING HTML ELEMENTS"
-        );
-
-        console.error(
-            "The script cannot fully operate because these IDs are missing:"
-        );
-
-        missing.forEach(id => {
-
-            console.error(
-                `Missing: #${id}`
-            );
-
-        });
-
-        console.error(
-            "================================================"
-        );
-
+        console.error("MISSING HTML ELEMENTS. The script cannot fully operate:");
+        missing.forEach(id => console.error(`Missing: #${id}`));
         return false;
-
     }
 
-
-    debugLog(
-        "All required HTML elements were found."
-    );
-
+    debugLog("All required HTML elements were found.");
     return true;
-
 }
 
 
@@ -1744,21 +1498,12 @@ function checkRequiredElements() {
 ========================================================= */
 
 function initializeDate() {
-
-    const dateElement =
-        getElement("summaryDate");
-
-    if (!dateElement) {
-        return;
-    }
+    const dateElement = getElement("summaryDate");
+    if (!dateElement) return;
 
     const today = new Date();
-
     dateElement.value =
-        `${today.getFullYear()}-${String(
-            today.getMonth() + 1
-        ).padStart(2, "0")}`;
-
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 }
 
 
@@ -1767,13 +1512,11 @@ function initializeDate() {
 ========================================================= */
 
 function normalize(value) {
-
     return String(value ?? "")
         .toUpperCase()
         .replace(/\(CT\)/gi, "")
         .replace(/\bCT\b/gi, "")
         .replace(/[^A-Z0-9]/g, "");
-
 }
 
 
@@ -1782,36 +1525,12 @@ function normalize(value) {
 ========================================================= */
 
 function resetAllPositionFilters() {
-
     positionFilters = {
-
-        "NON-TEACHING": {
-
-            enabled: true,
-            positions: {}
-
-        },
-
-        "TEACHING": {
-
-            enabled: true,
-            positions: {}
-
-        },
-
-        "TEACHING RELATED": {
-
-            enabled: true,
-            positions: {}
-
-        }
-
+        "NON-TEACHING":     { enabled: true, positions: {} },
+        "TEACHING":         { enabled: true, positions: {} },
+        "TEACHING RELATED": { enabled: true, positions: {} }
     };
-
-    debugLog(
-        "Position filters reset."
-    );
-
+    debugLog("Position filters reset.");
 }
 
 
@@ -1823,127 +1542,46 @@ function showExcelLoading(
     title = "Loading Excel File",
     message = "Please wait while your workbook is being processed..."
 ) {
+    const overlay        = getElement("excelLoadingOverlay");
+    const loadingTitle   = getElement("excelLoadingTitle");
+    const loadingMessage = getElement("excelLoadingMessage");
 
-    const overlay =
-        getElement(
-            "excelLoadingOverlay"
-        );
-
-    const loadingTitle =
-        getElement(
-            "excelLoadingTitle"
-        );
-
-    const loadingMessage =
-        getElement(
-            "excelLoadingMessage"
-        );
-
-    if (loadingTitle) {
-
-        loadingTitle.textContent =
-            title;
-
-    }
-
-    if (loadingMessage) {
-
-        loadingMessage.textContent =
-            message;
-
-    }
-
-    if (overlay) {
-
-        overlay.classList.remove(
-            "hidden"
-        );
-
-    }
-
+    if (loadingTitle)   loadingTitle.textContent = title;
+    if (loadingMessage) loadingMessage.textContent = message;
+    if (overlay)        overlay.classList.remove("hidden");
 }
-
 
 function hideExcelLoading() {
-
-    const overlay =
-        getElement(
-            "excelLoadingOverlay"
-        );
-
-    if (overlay) {
-
-        overlay.classList.add(
-            "hidden"
-        );
-
-    }
-
+    const overlay = getElement("excelLoadingOverlay");
+    if (overlay) overlay.classList.add("hidden");
 }
 
-
-function updateExcelLoadingStep(
-    step
-) {
+function updateExcelLoadingStep(step) {
 
     const steps = [
-
         getElement("loadingStep1"),
         getElement("loadingStep2"),
         getElement("loadingStep3")
-
     ];
 
+    steps.forEach((element, index) => {
+        if (!element) return;
 
-    steps.forEach(
-        (element, index) => {
+        element.classList.remove(
+            "bg-blue-50", "text-blue-700",
+            "bg-indigo-50", "text-indigo-700",
+            "bg-emerald-50", "text-emerald-700",
+            "bg-slate-50", "text-slate-400"
+        );
 
-            if (!element) {
-                return;
-            }
-
-            element.classList.remove(
-                "bg-blue-50",
-                "text-blue-700",
-                "bg-indigo-50",
-                "text-indigo-700",
-                "bg-emerald-50",
-                "text-emerald-700",
-                "bg-slate-50",
-                "text-slate-400"
-            );
-
-
-            if (index < step) {
-
-                element.classList.add(
-                    "bg-emerald-50",
-                    "text-emerald-700"
-                );
-
-            }
-
-            else if (index === step) {
-
-                element.classList.add(
-                    "bg-indigo-50",
-                    "text-indigo-700"
-                );
-
-            }
-
-            else {
-
-                element.classList.add(
-                    "bg-slate-50",
-                    "text-slate-400"
-                );
-
-            }
-
+        if (index < step) {
+            element.classList.add("bg-emerald-50", "text-emerald-700");
+        } else if (index === step) {
+            element.classList.add("bg-indigo-50", "text-indigo-700");
+        } else {
+            element.classList.add("bg-slate-50", "text-slate-400");
         }
-    );
-
+    });
 }
 
 
@@ -1953,315 +1591,101 @@ function updateExcelLoadingStep(
 
 async function handleExcelUpload(event) {
 
-    const file =
-        event.target.files[0];
-
+    const file = event.target.files[0];
 
     if (!file) {
-
-        debugWarn(
-            "No file selected."
-        );
-
+        debugWarn("No file selected.");
         return;
-
     }
 
-
-    /* =====================================================
-       SHOW LOADING SCREEN IMMEDIATELY
-    ===================================================== */
-
-    showExcelLoading(
-        "Loading Excel File",
-        `Opening ${file.name}...`
-    );
-
+    showExcelLoading("Loading Excel File", `Opening ${file.name}...`);
     updateExcelLoadingStep(0);
 
+    await new Promise(resolve => requestAnimationFrame(() => resolve()));
 
-    /* Give browser time to render loading overlay */
+    debugGroup("EXCEL UPLOAD", function () {
+        debugLog("Selected file:", file.name);
+        debugLog("File size:", file.size, "bytes");
+        debugLog("File type:", file.type);
+    });
 
-    await new Promise(
-        resolve =>
-            requestAnimationFrame(
-                () => resolve()
-            )
-    );
-
-
-    debugGroup(
-        "EXCEL UPLOAD",
-        function() {
-
-            debugLog(
-                "Upload event received."
-            );
-
-            debugLog(
-                "Selected file:",
-                file.name
-            );
-
-            debugLog(
-                "File size:",
-                file.size,
-                "bytes"
-            );
-
-            debugLog(
-                "File type:",
-                file.type
-            );
-
-        }
-    );
-
-
-    if (
-        typeof XLSX ===
-        "undefined"
-    ) {
-
-        debugError(
-            "XLSX / SheetJS is NOT loaded."
-        );
-
+    if (typeof XLSX === "undefined") {
+        debugError("XLSX / SheetJS is NOT loaded.");
         hideExcelLoading();
-
         alert(
             "Excel processing library is missing.\n\n" +
             "Please make sure SheetJS XLSX is loaded before this script."
         );
-
         return;
-
     }
-
 
     try {
 
-        /* =================================================
-           STEP 1 — READ FILE
-        ================================================= */
-
-        showExcelLoading(
-            "Reading Excel File",
-            "Reading your workbook into memory..."
-        );
-
+        /* STEP 1: READ FILE */
+        showExcelLoading("Reading Excel File", "Reading your workbook into memory...");
         updateExcelLoadingStep(0);
 
+        const data = await file.arrayBuffer();
+        debugLog("ArrayBuffer created.", data.byteLength, "bytes");
 
-        const data =
-            await file.arrayBuffer();
-
-
-        debugLog(
-            "ArrayBuffer successfully created.",
-            data.byteLength,
-            "bytes"
-        );
-
-
-        /* =================================================
-           STEP 2 — PROCESS WORKBOOK
-        ================================================= */
-
-        showExcelLoading(
-            "Processing Workbook",
-            "Detecting worksheets and preparing your data..."
-        );
-
+        /* STEP 2: PROCESS WORKBOOK */
+        showExcelLoading("Processing Workbook", "Detecting worksheets and preparing your data...");
         updateExcelLoadingStep(1);
 
+        await new Promise(resolve => setTimeout(resolve, 100));
 
-        /*
-         * Small delay allows the UI to visibly update
-         * before SheetJS performs the heavier operation.
-         */
+        workbook = XLSX.read(data, { type: "array" });
 
-        await new Promise(
-            resolve =>
-                setTimeout(
-                    resolve,
-                    100
-                )
-        );
+        if (!workbook) throw new Error("XLSX.read() returned no workbook.");
 
-
-        workbook =
-            XLSX.read(
-                data,
-                {
-                    type: "array"
-                }
-            );
-
-
-        if (!workbook) {
-
-            throw new Error(
-                "XLSX.read() returned no workbook."
-            );
-
+        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+            throw new Error("Workbook contains no worksheets.");
         }
 
+        debugLog("Worksheets:", workbook.SheetNames);
 
-        if (
-            !workbook.SheetNames ||
-            workbook.SheetNames.length === 0
-        ) {
+        /* FILE INFORMATION */
+        const fileInfo = getElement("fileInfo");
+        if (fileInfo) fileInfo.classList.remove("hidden");
 
-            throw new Error(
-                "Workbook contains no worksheets."
-            );
+        const uploadedFileName = getElement("uploadedFileName");
+        if (uploadedFileName) uploadedFileName.textContent = file.name;
 
-        }
-
-
-        debugLog(
-            "Workbook successfully loaded."
-        );
-
-        debugLog(
-            "Worksheets:",
-            workbook.SheetNames
-        );
-
-
-        /* =================================================
-           UPDATE FILE INFORMATION
-        ================================================= */
-
-        const fileInfo =
-            getElement(
-                "fileInfo"
-            );
-
-
-        if (fileInfo) {
-
-            fileInfo.classList.remove(
-                "hidden"
-            );
-
-        }
-
-
-        const uploadedFileName =
-            getElement(
-                "uploadedFileName"
-            );
-
-
-        if (uploadedFileName) {
-
-            uploadedFileName.textContent =
-                file.name;
-
-        }
-
-
-        const uploadedFileDetails =
-            getElement(
-                "uploadedFileDetails"
-            );
-
-
+        const uploadedFileDetails = getElement("uploadedFileDetails");
         if (uploadedFileDetails) {
-
             uploadedFileDetails.textContent =
-                `${workbook.SheetNames.length} worksheet(s) detected • ` +
-                `${formatFileSize(file.size)}`;
-
+                `${workbook.SheetNames.length} worksheet(s) detected • ${formatFileSize(file.size)}`;
         }
 
-
-        /* =================================================
-           LOAD SHEETS
-        ================================================= */
-
+        /* LOAD SHEETS */
         populateSheets();
-
-
         resetAllPositionFilters();
 
-
-        /* =================================================
-           STEP 3 — READY
-        ================================================= */
-
-        showExcelLoading(
-            "Excel File Ready",
-            "Your workbook has been successfully loaded."
-        );
-
+        /* STEP 3: READY */
+        showExcelLoading("Excel File Ready", "Your workbook has been successfully loaded.");
         updateExcelLoadingStep(2);
 
+        await new Promise(resolve => setTimeout(resolve, 600));
 
-        await new Promise(
-            resolve =>
-                setTimeout(
-                    resolve,
-                    600
-                )
-        );
-
-
-        /* =================================================
-           SHOW CONFIGURATION
-        ================================================= */
-
-        const configurationSection =
-            getElement(
-                "configurationSection"
-            );
-
-
+        const configurationSection = getElement("configurationSection");
         if (configurationSection) {
-
-            configurationSection.classList.remove(
-                "hidden"
-            );
-
-            configurationSection.classList.add(
-                "animate-fade-in"
-            );
-
+            configurationSection.classList.remove("hidden");
+            configurationSection.classList.add("animate-fade-in");
         }
 
-
-        /* =================================================
-           HIDE LOADING
-        ================================================= */
-
         hideExcelLoading();
+        debugLog("Excel upload process completed successfully.");
 
+    } catch (error) {
 
-        debugLog(
-            "Excel upload process completed successfully."
-        );
-
-    }
-    catch (error) {
-
-        debugError(
-            "EXCEL READ ERROR:",
-            error
-        );
-
-
+        debugError("EXCEL READ ERROR:", error);
         hideExcelLoading();
-
 
         alert(
             "Unable to read the Excel file.\n\n" +
             "Check the browser console (F12) for the exact error."
         );
-
     }
-
 }
 
 
@@ -2272,80 +1696,32 @@ async function handleExcelUpload(event) {
 function populateSheets() {
 
     if (!workbook) {
-
-        debugError(
-            "populateSheets() called but workbook is null."
-        );
-
-        return;
-
-    }
-
-
-    const sheetSelect =
-        getElement("sheetSelect");
-
-    if (!sheetSelect) {
+        debugError("populateSheets() called but workbook is null.");
         return;
     }
 
+    const sheetSelect = getElement("sheetSelect");
+    if (!sheetSelect) return;
 
     sheetSelect.innerHTML = "";
 
+    workbook.SheetNames.forEach(sheetName => {
+        const option = document.createElement("option");
+        option.value = sheetName;
+        option.textContent = sheetName;
+        sheetSelect.appendChild(option);
+    });
 
-    workbook.SheetNames.forEach(
-        sheetName => {
-
-            const option =
-                document.createElement(
-                    "option"
-                );
-
-            option.value =
-                sheetName;
-
-            option.textContent =
-                sheetName;
-
-            sheetSelect.appendChild(
-                option
-            );
-
-        }
+    const mergedSheet = workbook.SheetNames.find(
+        name => name.toLowerCase().includes("merged")
     );
 
-
-    const mergedSheet =
-        workbook.SheetNames.find(
-            name =>
-                name
-                    .toLowerCase()
-                    .includes("merged")
-        );
-
-
     if (mergedSheet) {
-
-        sheetSelect.value =
-            mergedSheet;
-
-        debugLog(
-            "Automatically selected merged sheet:",
-            mergedSheet
-        );
-
+        sheetSelect.value = mergedSheet;
+        debugLog("Automatically selected merged sheet:", mergedSheet);
     }
-    else {
-
-        debugLog(
-            "No sheet containing 'merged' was found."
-        );
-
-    }
-
 
     loadWorksheet();
-
 }
 
 
@@ -2356,398 +1732,115 @@ function populateSheets() {
 function loadWorksheet() {
 
     if (!workbook) {
-
-        debugError(
-            "loadWorksheet() called without workbook."
-        );
-
-        return;
-
-    }
-
-
-    const sheetSelect =
-        getElement("sheetSelect");
-
-    if (!sheetSelect) {
+        debugError("loadWorksheet() called without workbook.");
         return;
     }
 
+    const sheetSelect = getElement("sheetSelect");
+    if (!sheetSelect) return;
 
-    const sheetName =
-        sheetSelect.value;
-
-
-    debugGroup(
-        `LOAD WORKSHEET: ${sheetName}`,
-        function() {
-
-            debugLog(
-                "Selected sheet:",
-                sheetName
-            );
-
-        }
-    );
-
+    const sheetName = sheetSelect.value;
 
     if (!sheetName) {
-
-        debugError(
-            "No worksheet selected."
-        );
-
+        debugError("No worksheet selected.");
         currentData = [];
-
         return;
-
     }
 
-
-    const worksheet =
-        workbook.Sheets[sheetName];
-
+    const worksheet = workbook.Sheets[sheetName];
 
     if (!worksheet) {
-
-        debugError(
-            "Worksheet not found:",
-            sheetName
-        );
-
+        debugError("Worksheet not found:", sheetName);
         currentData = [];
-
         return;
-
     }
 
+    const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
 
-    const rawData =
-        XLSX.utils.sheet_to_json(
-            worksheet,
-            {
-                header: 1,
-                defval: ""
-            }
-        );
-
-
-    debugLog(
-        "Raw rows detected:",
-        rawData.length
-    );
-
+    debugLog("Raw rows detected:", rawData.length);
 
     if (!rawData.length) {
-
-        debugWarn(
-            "Worksheet is empty."
-        );
-
+        debugWarn("Worksheet is empty.");
         currentData = [];
-
         return;
-
     }
 
-
-    /* =====================================================
-       DETECT HEADER ROW
-    ===================================================== */
+    /* DETECT HEADER ROW */
 
     let headerRowIndex = 0;
-
-
-    const searchWords = [
-
-        "POSITION",
-        "INCUMBENT",
-        "NAME",
-        "CATEGORY",
-        "DIVISION",
-        "OFFICE",
-        "PLANTILLA"
-
-    ];
-
-
     let bestHeaderScore = 0;
 
+    const searchWords = [
+        "POSITION", "INCUMBENT", "NAME", "CATEGORY",
+        "DIVISION", "OFFICE", "PLANTILLA"
+    ];
 
-    for (
-        let i = 0;
-        i < Math.min(rawData.length, 40);
-        i++
-    ) {
+    for (let i = 0; i < Math.min(rawData.length, 40); i++) {
 
-        const rowText =
-            rawData[i]
-                .map(value =>
-                    String(value ?? "")
-                )
-                .join(" ")
-                .toUpperCase();
+        const rowText = rawData[i]
+            .map(value => String(value ?? ""))
+            .join(" ")
+            .toUpperCase();
 
+        const matches = searchWords.filter(word => rowText.includes(word));
 
-        const matches =
-            searchWords.filter(
-                word =>
-                    rowText.includes(word)
-            );
-
-
-        debugLog(
-            `Header scan row ${i}:`,
-            {
-                text: rowText,
-                matches
-            }
-        );
-
-
-        if (
-            matches.length >
-            bestHeaderScore
-        ) {
-
-            bestHeaderScore =
-                matches.length;
-
-            headerRowIndex =
-                i;
-
+        if (matches.length > bestHeaderScore) {
+            bestHeaderScore = matches.length;
+            headerRowIndex = i;
         }
-
     }
 
+    debugLog("Selected header row:", headerRowIndex, "score:", bestHeaderScore);
 
-    debugLog(
-        "Selected header row:",
-        headerRowIndex
-    );
+    const headers = rawData[headerRowIndex].map(h => String(h ?? "").trim());
 
-    debugLog(
-        "Header score:",
-        bestHeaderScore
-    );
+    debugLog("Detected headers:", headers);
 
-
-    const headers =
-        rawData[headerRowIndex]
-            .map(
-                header =>
-                    String(
-                        header ?? ""
-                    ).trim()
-            );
-
-
-    debugLog(
-        "Detected headers:",
-        headers
-    );
-
-
-    if (
-        !headers.some(
-            header =>
-                header !== ""
-        )
-    ) {
-
-        debugError(
-            "Selected header row contains no usable headers."
-        );
-
+    if (!headers.some(h => h !== "")) {
+        debugError("Selected header row contains no usable headers.");
     }
 
+    /* CONVERT ROWS TO OBJECTS */
 
-    /* =====================================================
-       CONVERT ROWS TO OBJECTS
-    ===================================================== */
+    currentData = rawData
+        .slice(headerRowIndex + 1)
+        .filter(row => row.some(value => String(value ?? "").trim() !== ""))
+        .map(row => {
+            const object = {};
+            headers.forEach((header, index) => {
+                if (header) object[header] = row[index] ?? "";
+            });
+            return object;
+        });
 
-    currentData =
-        rawData
-            .slice(
-                headerRowIndex + 1
-            )
-            .filter(
-                row =>
-                    row.some(
-                        value =>
-                            String(
-                                value ?? ""
-                            ).trim() !== ""
-                    )
-            )
-            .map(
-                row => {
+    debugLog("Converted data rows:", currentData.length);
 
-                    const object = {};
+    displayDetectedColumns(headers);
 
+    /* COLUMN DETECTION */
 
-                    headers.forEach(
-                        (header, index) => {
+    const positionColumn  = getPositionColumn();
+    const incumbentColumn = getIncumbentColumn();
+    const categoryColumn  = getCategoryColumn();
+    const divisionColumn  = getDivisionColumn();
 
-                            if (header) {
+    debugGroup("COLUMN DETECTION RESULTS", function () {
+        debugLog("Position column:", positionColumn);
+        debugLog("Incumbent column:", incumbentColumn);
+        debugLog("Category column:", categoryColumn);
+        debugLog("Division / Plantilla column:", divisionColumn);
+    });
 
-                                object[header] =
-                                    row[index] ?? "";
-
-                            }
-
-                        }
-                    );
-
-
-                    return object;
-
-                }
-            );
-
-
-    debugLog(
-        "Converted data rows:",
-        currentData.length
-    );
-
-
-    if (currentData.length > 0) {
-
-        debugLog(
-            "First data row:",
-            currentData[0]
-        );
-
-    }
-
-
-    displayDetectedColumns(
-        headers
-    );
-
-
-    /* =====================================================
-       COLUMN DETECTION
-    ===================================================== */
-
-    const positionColumn =
-        getPositionColumn();
-
-    const incumbentColumn =
-        getIncumbentColumn();
-
-    const categoryColumn =
-        getCategoryColumn();
-
-    const divisionColumn =
-        getDivisionColumn();
-
-
-    debugGroup(
-        "COLUMN DETECTION RESULTS",
-        function() {
-
-            debugLog(
-                "Position column:",
-                positionColumn
-            );
-
-            debugLog(
-                "Incumbent column:",
-                incumbentColumn
-            );
-
-            debugLog(
-                "Category column:",
-                categoryColumn
-            );
-
-            debugLog(
-                "Division / Plantilla column:",
-                divisionColumn
-            );
-
-        }
-    );
-
-
-    /* =====================================================
-       DIAGNOSTIC WARNINGS
-    ===================================================== */
-
-    if (!positionColumn) {
-
-        debugError(
-            "POSITION COLUMN WAS NOT DETECTED."
-        );
-
-    }
-
-
-    if (!incumbentColumn) {
-
-        debugError(
-            "INCUMBENT COLUMN WAS NOT DETECTED."
-        );
-
-    }
-
+    if (!positionColumn)  debugError("POSITION COLUMN WAS NOT DETECTED.");
+    if (!incumbentColumn) debugError("INCUMBENT COLUMN WAS NOT DETECTED.");
 
     if (!categoryColumn) {
-
-        debugWarn(
-            "CATEGORY COLUMN WAS NOT DETECTED."
-        );
-
-        debugWarn(
-            "The system will attempt to determine category from position."
-        );
-
+        debugWarn("CATEGORY COLUMN WAS NOT DETECTED. Category will be determined from position.");
     }
-
 
     if (!divisionColumn) {
-
-        debugWarn(
-            "DIVISION / PLANTILLA COLUMN WAS NOT DETECTED."
-        );
-
-        debugWarn(
-            "Rows will default to JHS according to the current requirement."
-        );
-
+        debugWarn("DIVISION / PLANTILLA COLUMN WAS NOT DETECTED. Rows will default to JHS.");
     }
-
-
-    /* =====================================================
-       SAMPLE DATA DIAGNOSTIC
-    ===================================================== */
-
-    if (currentData.length) {
-
-        debugGroup(
-            "FIRST 5 DATA ROWS",
-            function() {
-
-                currentData
-                    .slice(0, 5)
-                    .forEach(
-                        (row, index) => {
-
-                            console.log(
-                                `Row ${index + 1}:`,
-                                row
-                            );
-
-                        }
-                    );
-
-            }
-        );
-
-    }
-
 }
 
 
@@ -2757,59 +1850,23 @@ function loadWorksheet() {
 
 function displayDetectedColumns(headers) {
 
-    const container =
-        getElement(
-            "detectedColumns"
-        );
-
-    if (!container) {
-        return;
-    }
-
+    const container = getElement("detectedColumns");
+    if (!container) return;
 
     container.innerHTML = "";
 
+    headers.forEach(header => {
+        const badge = document.createElement("span");
+        badge.className =
+            "px-3 py-1 bg-blue-50 text-blue-700 " +
+            "border border-blue-100 rounded-full " +
+            "text-xs font-medium";
+        badge.textContent = header || "(Empty)";
+        container.appendChild(badge);
+    });
 
-    headers.forEach(
-        header => {
-
-            const badge =
-                document.createElement(
-                    "span"
-                );
-
-
-            badge.className =
-                "px-3 py-1 bg-blue-50 text-blue-700 " +
-                "border border-blue-100 rounded-full " +
-                "text-xs font-medium";
-
-
-            badge.textContent =
-                header || "(Empty)";
-
-
-            container.appendChild(
-                badge
-            );
-
-        }
-    );
-
-
-    const columnInfo =
-        getElement(
-            "columnInfo"
-        );
-
-    if (columnInfo) {
-
-        columnInfo.classList.remove(
-            "hidden"
-        );
-
-    }
-
+    const columnInfo = getElement("columnInfo");
+    if (columnInfo) columnInfo.classList.remove("hidden");
 }
 
 
@@ -2820,341 +1877,110 @@ function displayDetectedColumns(headers) {
 function findColumn(keywords) {
 
     if (!currentData.length) {
-
-        debugWarn(
-            "findColumn() called but currentData is empty."
-        );
-
+        debugWarn("findColumn() called but currentData is empty.");
         return null;
-
     }
 
+    const columns = Object.keys(currentData[0]);
 
-    const columns =
-        Object.keys(
-            currentData[0]
-        );
-
-
-    debugLog(
-        "Searching columns:",
-        columns
-    );
-
-
-    /* =====================================================
-       EXACT MATCH
-    ===================================================== */
-
-    for (
-        const keyword of keywords
-    ) {
-
-        const normalizedKeyword =
-            normalize(keyword);
-
-
-        const column =
-            columns.find(
-                columnName =>
-                    normalize(
-                        columnName
-                    ) ===
-                    normalizedKeyword
-            );
-
-
+    /* EXACT MATCH */
+    for (const keyword of keywords) {
+        const key = normalize(keyword);
+        const column = columns.find(c => normalize(c) === key);
         if (column) {
-
-            debugLog(
-                `Exact column match: "${keyword}" -> "${column}"`
-            );
-
+            debugLog(`Exact column match: "${keyword}" -> "${column}"`);
             return column;
-
         }
-
     }
 
-
-    /* =====================================================
-       PARTIAL MATCH
-    ===================================================== */
-
-    for (
-        const keyword of keywords
-    ) {
-
-        const normalizedKeyword =
-            normalize(keyword);
-
-
-        const column =
-            columns.find(
-                columnName =>
-                    normalize(
-                        columnName
-                    ).includes(
-                        normalizedKeyword
-                    )
-            );
-
-
+    /* PARTIAL MATCH */
+    for (const keyword of keywords) {
+        const key = normalize(keyword);
+        const column = columns.find(c => normalize(c).includes(key));
         if (column) {
-
-            debugLog(
-                `Partial column match: "${keyword}" -> "${column}"`
-            );
-
+            debugLog(`Partial column match: "${keyword}" -> "${column}"`);
             return column;
-
         }
-
     }
 
-
-    debugWarn(
-        "No column found for keywords:",
-        keywords
-    );
-
-
+    debugWarn("No column found for keywords:", keywords);
     return null;
-
 }
-
-
-/* =========================================================
-   POSITION COLUMN
-========================================================= */
 
 function getPositionColumn() {
-
     return findColumn([
-
-        "POSITION TITLE",
-        "POSITION",
-        "POSITION NAME",
-        "POSITION DESIGNATION",
-        "POSITION/DESIGNATION",
-        "DESIGNATION",
-        "ITEM DESCRIPTION",
-        "POSITION TITLE/DESIGNATION",
-        "PLANTILLA POSITION",
-        "POSITION DESCRIPTION"
-
+        "POSITION TITLE", "POSITION", "POSITION NAME", "POSITION DESIGNATION",
+        "POSITION/DESIGNATION", "DESIGNATION", "ITEM DESCRIPTION",
+        "POSITION TITLE/DESIGNATION", "PLANTILLA POSITION", "POSITION DESCRIPTION"
     ]);
-
 }
-
-
-/* =========================================================
-   INCUMBENT COLUMN
-========================================================= */
 
 function getIncumbentColumn() {
-
     return findColumn([
-
-        "NAME OF INCUMBENT",
-        "NAME OF INCUMBENT/S",
-        "INCUMBENT",
-        "NAME INCUMBENT",
-        "NAME",
-        "EMPLOYEE NAME",
-        "NAME OF EMPLOYEE",
-        "PERSONNEL",
-        "EMPLOYEE",
-        "OCCUPANT",
-        "NAME OF OCCUPANT",
-        "CURRENT INCUMBENT"
-
+        "NAME OF INCUMBENT", "NAME OF INCUMBENT/S", "INCUMBENT", "NAME INCUMBENT",
+        "NAME", "EMPLOYEE NAME", "NAME OF EMPLOYEE", "PERSONNEL", "EMPLOYEE",
+        "OCCUPANT", "NAME OF OCCUPANT", "CURRENT INCUMBENT"
     ]);
-
 }
-
-
-/* =========================================================
-   CATEGORY COLUMN
-========================================================= */
 
 function getCategoryColumn() {
-
     return findColumn([
-
-        "CATEGORY",
-        "POSITION CATEGORY",
-        "EMPLOYEE CATEGORY",
-        "PERSONNEL CATEGORY",
-        "TYPE",
-        "POSITION TYPE",
-        "CLASSIFICATION"
-
+        "CATEGORY", "POSITION CATEGORY", "EMPLOYEE CATEGORY",
+        "PERSONNEL CATEGORY", "TYPE", "POSITION TYPE", "CLASSIFICATION"
     ]);
-
 }
-
-
-/* =========================================================
-   DIVISION / PLANTILLA COLUMN
-========================================================= */
 
 function getDivisionColumn() {
-
     return findColumn([
-
-        "FUNCTIONAL DIVISION",
-        "FUNCTIONAL DIVISION/OFFICE",
-
-        "PLANTILLA ASSIGNMENT",
-        "PLANTILLA ASSIGNMENT/OFFICE",
-
-        "PLANTILLA",
-        "PLANTILLA OFFICE",
-
-        "DIVISION",
-
-        "PROGRAM",
-        "LEVEL",
-
-        "OFFICE",
-        "OFFICE/DIVISION",
-
-        "SECTION",
-        "UNIT"
-
+        "FUNCTIONAL DIVISION", "FUNCTIONAL DIVISION/OFFICE",
+        "PLANTILLA ASSIGNMENT", "PLANTILLA ASSIGNMENT/OFFICE",
+        "PLANTILLA", "PLANTILLA OFFICE",
+        "DIVISION", "PROGRAM", "LEVEL",
+        "OFFICE", "OFFICE/DIVISION", "SECTION", "UNIT"
     ]);
-
 }
 
 
 /* =========================================================
-   NORMALIZE FUNCTIONAL DIVISION
+   NORMALIZE FUNCTIONAL DIVISION  (division-independent)
+
+   FIX: no longer depends on "DIVISION OF CAVITE - ..." labels.
+   Hyphens/slashes are treated as spaces and whole-word matching
+   is used, so "DIVISION OF <ANY NAME> - ALS" / "- SHS" work.
+   Anything unrecognized is treated as JHS (school name).
 ========================================================= */
 
 function normalizeDivision(value) {
 
-    const text =
-        String(value ?? "")
-            .trim()
-            .toUpperCase()
-            .replace(/\./g, "")
-            .replace(/\s+/g, " ");
+    const text = String(value ?? "")
+        .trim()
+        .toUpperCase()
+        .replace(/\./g, "")
+        .replace(/[-–—\/]/g, " ")
+        .replace(/\s+/g, " ");
 
+    if (!text) return "JHS";
 
-    if (!text) {
+    if (/\bOSDS\b/.test(text) ||
+        /OFFICE OF THE SCHOOLS? DIVISION SUPERINTENDENT/.test(text)) return "OSDS";
 
-        return "JHS";
+    if (/\bSGOD\b/.test(text) ||
+        /SCHOOL GOVERNANCE AND OPERATIONS/.test(text)) return "SGOD";
 
-    }
+    if (/\bCID\b/.test(text) ||
+        /CURRICULUM IMPLEMENTATION/.test(text)) return "CID";
 
+    if (/\bALS\b/.test(text) ||
+        /ALTERNATIVE LEARNING SYSTEM/.test(text)) return "ALS";
 
-    /* OSDS */
+    if (/\bSHS\b/.test(text)) return "SHS";
 
-    if (
-        text.includes(
-            "OFFICE OF THE SCHOOLS DIVISION SUPERINTENDENT"
-        ) ||
-        text.includes("OSDS")
-    ) {
+    if (/ELEMENTARY EDUCATION/.test(text) || /\bELEM\b/.test(text)) return "ELEM";
 
-        return "OSDS";
+    if (/KINDERGARTEN EDUCATION/.test(text) || /\bKINDER\b/.test(text)) return "KINDER";
 
-    }
-
-
-    /* SGOD */
-
-    if (
-        text.includes(
-            "SCHOOL GOVERNANCE AND OPERATIONS DIVISION"
-        ) ||
-        text.includes("SGOD")
-    ) {
-
-        return "SGOD";
-
-    }
-
-
-    /* CID */
-
-    if (
-        text.includes(
-            "CURRICULUM IMPLEMENTATION DIVISION"
-        ) ||
-        text.includes("CID")
-    ) {
-
-        return "CID";
-
-    }
-
-
-    /* ALS */
-
-    if (
-        text.includes(
-            "DIVISION OF CAVITE - ALS"
-        ) ||
-        text.includes(
-            "DIVISION OF CAVITE-ALS"
-        ) ||
-        text === "ALS"
-    ) {
-
-        return "ALS";
-
-    }
-
-
-    /* SHS */
-
-    if (
-        text.includes(
-            "DIVISION OF CAVITE - SHS"
-        ) ||
-        text.includes(
-            "DIVISION OF CAVITE-SHS"
-        ) ||
-        text === "SHS"
-    ) {
-
-        return "SHS";
-
-    }
-
-
-    /* ELEMENTARY */
-
-    if (
-        text.includes(
-            "ELEMENTARY EDUCATION"
-        )
-    ) {
-
-        return "ELEM";
-
-    }
-
-
-    /* KINDERGARTEN */
-
-    if (
-        text.includes(
-            "KINDERGARTEN EDUCATION"
-        )
-    ) {
-
-        return "KINDER";
-
-    }
-
-
-    /* DEFAULT */
-
+    /* Everything else (including school names) is JHS */
     return "JHS";
-
 }
 
 
@@ -3164,65 +1990,21 @@ function normalizeDivision(value) {
 
 function normalizeCategory(category) {
 
-    const value =
-        String(category ?? "")
-            .trim()
-            .toUpperCase();
+    const value = String(category ?? "").trim().toUpperCase();
 
+    if (!value) return null;
 
-    if (!value) {
+    if (value.includes("TEACHING RELATED") ||
+        value.includes("TEACHER RELATED") ||
+        value.includes("TEACHING-RELATED")) return "TEACHING RELATED";
 
-        return null;
+    if (value.includes("NON-TEACHING") ||
+        value.includes("NON TEACHING") ||
+        value.includes("NONTEACHING")) return "NON-TEACHING";
 
-    }
-
-
-    if (
-        value.includes(
-            "TEACHING RELATED"
-        ) ||
-        value.includes(
-            "TEACHER RELATED"
-        ) ||
-        value.includes(
-            "TEACHING-RELATED"
-        )
-    ) {
-
-        return "TEACHING RELATED";
-
-    }
-
-
-    if (
-        value.includes(
-            "NON-TEACHING"
-        ) ||
-        value.includes(
-            "NON TEACHING"
-        ) ||
-        value.includes(
-            "NONTEACHING"
-        )
-    ) {
-
-        return "NON-TEACHING";
-
-    }
-
-
-    if (
-        value === "TEACHING" ||
-        value.includes("TEACHING")
-    ) {
-
-        return "TEACHING";
-
-    }
-
+    if (value === "TEACHING" || value.includes("TEACHING")) return "TEACHING";
 
     return null;
-
 }
 
 
@@ -3230,206 +2012,58 @@ function normalizeCategory(category) {
    DETERMINE CATEGORY
 ========================================================= */
 
-function determineCategory(
-    position,
-    excelCategory = ""
-) {
+function determineCategory(position, excelCategory = "") {
 
-    /* =====================================================
-       FIRST: EXCEL CATEGORY
-    ===================================================== */
+    /* FIRST: EXCEL CATEGORY */
+    const category = normalizeCategory(excelCategory);
+    if (category) return category;
 
-    const category =
-        normalizeCategory(
-            excelCategory
-        );
+    const normalizedPosition = normalize(position);
+    if (!normalizedPosition) return null;
 
-
-    if (category) {
-
-        return category;
-
+    /* PREDEFINED LISTS (teaching related first) */
+    for (const item of predefinedPositions["TEACHING RELATED"]) {
+        if (normalizedPosition === normalize(item)) return "TEACHING RELATED";
     }
 
-
-    /* =====================================================
-       POSITION
-    ===================================================== */
-
-    const normalizedPosition =
-        normalize(position);
-
-
-    if (!normalizedPosition) {
-
-        return null;
-
+    for (const item of predefinedPositions["TEACHING"]) {
+        if (normalizedPosition === normalize(item)) return "TEACHING";
     }
 
-
-    /* =====================================================
-       TEACHING RELATED FIRST
-    ===================================================== */
-
-    for (
-        const item of
-        predefinedPositions[
-            "TEACHING RELATED"
-        ]
-    ) {
-
-        if (
-            normalizedPosition ===
-            normalize(item)
-        ) {
-
-            return "TEACHING RELATED";
-
-        }
-
+    for (const item of predefinedPositions["NON-TEACHING"]) {
+        if (normalizedPosition === normalize(item)) return "NON-TEACHING";
     }
 
-
-    /* =====================================================
-       TEACHING
-    ===================================================== */
-
-    for (
-        const item of
-        predefinedPositions[
-            "TEACHING"
-        ]
-    ) {
-
-        if (
-            normalizedPosition ===
-            normalize(item)
-        ) {
-
-            return "TEACHING";
-
-        }
-
-    }
-
-
-    /* =====================================================
-       NON-TEACHING
-    ===================================================== */
-
-    for (
-        const item of
-        predefinedPositions[
-            "NON-TEACHING"
-        ]
-    ) {
-
-        if (
-            normalizedPosition ===
-            normalize(item)
-        ) {
-
-            return "NON-TEACHING";
-
-        }
-
-    }
-
-
-    /* =====================================================
-       AUTOMATIC TEACHING
-    ===================================================== */
-
-    if (
-        normalizedPosition.startsWith(
-            "TEACHER"
-        ) ||
-        normalizedPosition.startsWith(
-            "MASTERTEACHER"
-        )
-    ) {
-
+    /* AUTOMATIC TEACHING */
+    if (normalizedPosition.startsWith("TEACHER") ||
+        normalizedPosition.startsWith("MASTERTEACHER")) {
         return "TEACHING";
-
     }
 
-
-    /* =====================================================
-       NON-TEACHING KEYWORDS
-    ===================================================== */
-
+    /* NON-TEACHING KEYWORDS */
     const nonTeachingWords = [
-
-        "ADMINISTRATIVE",
-        "ACCOUNTANT",
-        "ACCOUNTING",
-        "BUDGET",
-        "CASHIER",
-        "BOOKKEEPER",
-        "CLERK",
-        "DRIVER",
-        "UTILITY",
-        "SECURITY",
-        "SUPPLY",
-        "PROPERTY",
-        "HUMANRESOURCE",
-        "HRMO"
-
+        "ADMINISTRATIVE", "ACCOUNTANT", "ACCOUNTING", "BUDGET", "CASHIER",
+        "BOOKKEEPER", "CLERK", "DRIVER", "UTILITY", "SECURITY", "SUPPLY",
+        "PROPERTY", "HUMANRESOURCE", "HRMO"
     ];
 
-
-    if (
-        nonTeachingWords.some(
-            word =>
-                normalizedPosition.includes(
-                    word
-                )
-        )
-    ) {
-
+    if (nonTeachingWords.some(word => normalizedPosition.includes(word))) {
         return "NON-TEACHING";
-
     }
 
-
-    /* =====================================================
-       TEACHING RELATED KEYWORDS
-    ===================================================== */
-
+    /* TEACHING RELATED KEYWORDS */
     const teachingRelatedWords = [
-
-        "PRINCIPAL",
-        "HEADTEACHER",
-        "TEACHERAIDE",
-        "TEACHINGASSISTANT",
-        "LEARNINGSUPPORT",
-        "ALSTEACHER",
-        "ALSFACILITATOR",
-        "EDUCATIONPROGRAMSPECIALIST",
-        "CURRICULUMDEVELOPMENT",
-        "GUIDANCE",
-        "SCHOOLNURSE",
-        "SCHOOLDENTIST"
-
+        "PRINCIPAL", "HEADTEACHER", "TEACHERAIDE", "TEACHINGASSISTANT",
+        "LEARNINGSUPPORT", "ALSTEACHER", "ALSFACILITATOR",
+        "EDUCATIONPROGRAMSPECIALIST", "CURRICULUMDEVELOPMENT", "GUIDANCE",
+        "SCHOOLNURSE", "SCHOOLDENTIST"
     ];
 
-
-    if (
-        teachingRelatedWords.some(
-            word =>
-                normalizedPosition.includes(
-                    word
-                )
-        )
-    ) {
-
+    if (teachingRelatedWords.some(word => normalizedPosition.includes(word))) {
         return "TEACHING RELATED";
-
     }
-
 
     return null;
-
 }
 
 
@@ -3439,100 +2073,40 @@ function determineCategory(
 
 function isVacant(value) {
 
-    const text =
-        String(value ?? "")
-            .trim()
-            .toUpperCase();
+    const text = String(value ?? "").trim().toUpperCase();
 
-
-    if (!text) {
-
-        return true;
-
-    }
-
+    if (!text) return true;
 
     const vacantValues = [
-
-        "VACANT",
-        "VACANCY",
-        "UNFILLED",
-        "UNFILLED POSITION",
-        "NO INCUMBENT",
-        "NONE",
-        "N/A",
-        "NA",
-        "-"
-
+        "VACANT", "VACANCY", "UNFILLED", "UNFILLED POSITION",
+        "NO INCUMBENT", "NONE", "N/A", "NA", "-"
     ];
 
-
-    return vacantValues.includes(
-        text
-    );
-
+    return vacantValues.includes(text);
 }
 
 
 /* =========================================================
-   OPEN POSITION FILTER
+   OPEN / CLOSE POSITION FILTER
 ========================================================= */
 
 function openPositionFilter() {
 
     if (!currentData.length) {
-
-        alert(
-            "Please upload and load an Excel worksheet first."
-        );
-
-        debugWarn(
-            "Cannot open position filter because currentData is empty."
-        );
-
+        alert("Please upload and load an Excel worksheet first.");
+        debugWarn("Cannot open position filter because currentData is empty.");
         return;
-
     }
-
 
     renderPositionLists();
 
-
-    const modal =
-        getElement(
-            "positionFilterModal"
-        );
-
-    if (modal) {
-
-        modal.classList.remove(
-            "hidden"
-        );
-
-    }
-
+    const modal = getElement("positionFilterModal");
+    if (modal) modal.classList.remove("hidden");
 }
 
-
-/* =========================================================
-   CLOSE MODAL
-========================================================= */
-
 function closePositionFilterModal() {
-
-    const modal =
-        getElement(
-            "positionFilterModal"
-        );
-
-    if (modal) {
-
-        modal.classList.add(
-            "hidden"
-        );
-
-    }
-
+    const modal = getElement("positionFilterModal");
+    if (modal) modal.classList.add("hidden");
 }
 
 
@@ -3542,232 +2116,81 @@ function closePositionFilterModal() {
 
 function renderPositionLists() {
 
-    const positionColumn =
-        getPositionColumn();
-
-    const categoryColumn =
-        getCategoryColumn();
-
+    const positionColumn = getPositionColumn();
+    const categoryColumn = getCategoryColumn();
 
     if (!positionColumn) {
-
         alert(
             "POSITION TITLE column could not be detected.\n\n" +
             "Open the browser console with F12 to see the detected columns."
         );
-
         return;
-
     }
 
-
     const positions = {
-
-        "NON-TEACHING":
-            new Set(),
-
-        "TEACHING":
-            new Set(),
-
-        "TEACHING RELATED":
-            new Set()
-
+        "NON-TEACHING":     new Set(),
+        "TEACHING":         new Set(),
+        "TEACHING RELATED": new Set()
     };
 
+    currentData.forEach((row, index) => {
 
-    let classifiedRows = 0;
-    let unclassifiedRows = 0;
+        const position = String(row[positionColumn] ?? "").trim();
 
+        if (!position) return;
 
-    currentData.forEach(
-        (row, index) => {
+        const category = determineCategory(
+            position,
+            categoryColumn ? row[categoryColumn] : ""
+        );
 
-            const position =
-                String(
-                    row[positionColumn] ?? ""
-                ).trim();
-
-
-            if (!position) {
-
-                debugWarn(
-                    `Filter scan: Row ${index + 2} has no position.`
-                );
-
-                return;
-
-            }
-
-
-            const category =
-                determineCategory(
-                    position,
-                    categoryColumn
-                        ? row[categoryColumn]
-                        : ""
-                );
-
-
-            if (
-                category &&
-                positions[category]
-            ) {
-
-                positions[category]
-                    .add(position);
-
-                classifiedRows++;
-
-            }
-            else {
-
-                unclassifiedRows++;
-
-                debugWarn(
-                    "FILTER: Unclassified position:",
-                    {
-                        row: index + 2,
-                        position,
-                        excelCategory:
-                            categoryColumn
-                                ? row[categoryColumn]
-                                : ""
-                    }
-                );
-
-            }
-
+        if (category && positions[category]) {
+            positions[category].add(position);
+        } else {
+            debugWarn("FILTER: Unclassified position:", {
+                row: index + 2,
+                position,
+                excelCategory: categoryColumn ? row[categoryColumn] : ""
+            });
         }
-    );
-
-
-    debugLog(
-        "Filter classification:",
-        {
-            classifiedRows,
-            unclassifiedRows
-        }
-    );
-
+    });
 
     /* Add predefined positions */
-
-    Object.keys(
-        predefinedPositions
-    ).forEach(
-        category => {
-
-            predefinedPositions[
-                category
-            ].forEach(
-                position => {
-
-                    positions[category]
-                        .add(position);
-
-                }
-            );
-
-        }
-    );
-
+    Object.keys(predefinedPositions).forEach(category => {
+        predefinedPositions[category].forEach(position => {
+            positions[category].add(position);
+        });
+    });
 
     /* Initialize states */
-
-    Object.keys(positions)
-        .forEach(
-            category => {
-
-                positions[category]
-                    .forEach(
-                        position => {
-
-                            if (
-                                positionFilters[
-                                    category
-                                ].positions[
-                                    position
-                                ] === undefined
-                            ) {
-
-                                positionFilters[
-                                    category
-                                ].positions[
-                                    position
-                                ] = true;
-
-                            }
-
-                        }
-                    );
-
+    Object.keys(positions).forEach(category => {
+        positions[category].forEach(position => {
+            if (positionFilters[category].positions[position] === undefined) {
+                positionFilters[category].positions[position] = true;
             }
-        );
+        });
+    });
 
+    renderCategoryPositions("NON-TEACHING", [...positions["NON-TEACHING"]],
+        "nonTeachingList", "nonTeachingCount");
 
-    renderCategoryPositions(
-        "NON-TEACHING",
-        [...positions["NON-TEACHING"]],
-        "nonTeachingList",
-        "nonTeachingCount"
-    );
+    renderCategoryPositions("TEACHING", [...positions["TEACHING"]],
+        "teachingList", "teachingCount");
 
-
-    renderCategoryPositions(
-        "TEACHING",
-        [...positions["TEACHING"]],
-        "teachingList",
-        "teachingCount"
-    );
-
-
-    renderCategoryPositions(
-        "TEACHING RELATED",
-        [...positions["TEACHING RELATED"]],
-        "teachingRelatedList",
-        "teachingRelatedCount"
-    );
-
+    renderCategoryPositions("TEACHING RELATED", [...positions["TEACHING RELATED"]],
+        "teachingRelatedList", "teachingRelatedCount");
 
     const toggleMap = {
-
-        "NON-TEACHING":
-            "nonTeachingCategoryToggle",
-
-        "TEACHING":
-            "teachingCategoryToggle",
-
-        "TEACHING RELATED":
-            "teachingRelatedCategoryToggle"
-
+        "NON-TEACHING":     "nonTeachingCategoryToggle",
+        "TEACHING":         "teachingCategoryToggle",
+        "TEACHING RELATED": "teachingRelatedCategoryToggle"
     };
 
-
-    Object.keys(toggleMap)
-        .forEach(
-            category => {
-
-                const toggle =
-                    getElement(
-                        toggleMap[category]
-                    );
-
-                if (toggle) {
-
-                    toggle.checked =
-                        positionFilters[
-                            category
-                        ].enabled;
-
-                }
-
-                updateCategoryState(
-                    category
-                );
-
-            }
-        );
-
+    Object.keys(toggleMap).forEach(category => {
+        const toggle = getElement(toggleMap[category]);
+        if (toggle) toggle.checked = positionFilters[category].enabled;
+        updateCategoryState(category);
+    });
 }
 
 
@@ -3775,106 +2198,51 @@ function renderPositionLists() {
    RENDER CATEGORY POSITIONS
 ========================================================= */
 
-function renderCategoryPositions(
-    category,
-    positions,
-    containerId,
-    countId
-) {
+function renderCategoryPositions(category, positions, containerId, countId) {
 
-    const container =
-        getElement(
-            containerId
-        );
-
-    if (!container) {
-        return;
-    }
-
+    const container = getElement(containerId);
+    if (!container) return;
 
     container.innerHTML = "";
 
-
     positions
-        .sort(
-            (a, b) =>
-                a.localeCompare(b)
-        )
-        .forEach(
-            position => {
+        .sort((a, b) => a.localeCompare(b))
+        .forEach(position => {
 
-                const enabled =
-                    positionFilters[
-                        category
-                    ].positions[
-                        position
-                    ] !== false;
+            const enabled = positionFilters[category].positions[position] !== false;
 
+            const item = document.createElement("label");
 
-                const item =
-                    document.createElement(
-                        "label"
-                    );
+            item.className =
+                "position-item flex items-center gap-3 " +
+                "p-3 border border-slate-200 rounded-xl " +
+                "hover:bg-slate-50 cursor-pointer";
 
+            item.dataset.category = category;
+            item.dataset.position = position.toLowerCase();
 
-                item.className =
-                    "position-item flex items-center gap-3 " +
-                    "p-3 border border-slate-200 rounded-xl " +
-                    "hover:bg-slate-50 cursor-pointer";
+            item.innerHTML = `
+                <input
+                    type="checkbox"
+                    class="position-checkbox w-4 h-4 rounded text-indigo-600"
+                    data-category="${escapeHtml(category)}"
+                    data-position="${escapeHtml(position)}"
+                    ${enabled ? "checked" : ""}
+                >
+                <span class="text-sm font-medium text-slate-700 flex-1">
+                    ${escapeHtml(position)}
+                </span>
+            `;
 
+            container.appendChild(item);
+        });
 
-                item.dataset.category =
-                    category;
-
-
-                item.dataset.position =
-                    position.toLowerCase();
-
-
-                item.innerHTML = `
-
-                    <input
-                        type="checkbox"
-                        class="position-checkbox w-4 h-4 rounded text-indigo-600"
-                        data-category="${escapeHtml(category)}"
-                        data-position="${escapeHtml(position)}"
-                        ${enabled ? "checked" : ""}
-                    >
-
-                    <span
-                        class="text-sm font-medium text-slate-700 flex-1"
-                    >
-                        ${escapeHtml(position)}
-                    </span>
-
-                `;
-
-
-                container.appendChild(
-                    item
-                );
-
-            }
-        );
-
-
-    const count =
-        getElement(
-            countId
-        );
-
+    const count = getElement(countId);
 
     if (count) {
-
         count.textContent =
-            `${positions.length} Position${
-                positions.length !== 1
-                    ? "s"
-                    : ""
-            }`;
-
+            `${positions.length} Position${positions.length !== 1 ? "s" : ""}`;
     }
-
 }
 
 
@@ -3882,103 +2250,28 @@ function renderCategoryPositions(
    CATEGORY STATE
 ========================================================= */
 
-function updateCategoryState(
-    category
-) {
+function updateCategoryState(category) {
 
-    if (
-        !positionFilters[category]
-    ) {
-
-        debugError(
-            "Unknown category:",
-            category
-        );
-
-        return;
-
-    }
-
-
-    const enabled =
-        positionFilters[
-            category
-        ].enabled;
-
-
-    const checkboxes =
-        document.querySelectorAll(
-            `.position-checkbox[data-category="${category}"]`
-        );
-
-
-    checkboxes.forEach(
-        checkbox => {
-
-            checkbox.disabled =
-                !enabled;
-
-        }
-    );
-
-
-    let panelId = "";
-
-
-    if (
-        category ===
-        "NON-TEACHING"
-    ) {
-
-        panelId =
-            "nonTeachingPanel";
-
-    }
-
-    else if (
-        category ===
-        "TEACHING"
-    ) {
-
-        panelId =
-            "teachingPanel";
-
-    }
-
-    else {
-
-        panelId =
-            "teachingRelatedPanel";
-
-    }
-
-
-    const panel =
-        getElement(
-            panelId
-        );
-
-
-    if (!panel) {
+    if (!positionFilters[category]) {
+        debugError("Unknown category:", category);
         return;
     }
 
+    const enabled = positionFilters[category].enabled;
 
-    if (!enabled) {
+    document
+        .querySelectorAll(`.position-checkbox[data-category="${category}"]`)
+        .forEach(checkbox => { checkbox.disabled = !enabled; });
 
-        panel.classList.add(
-            "opacity-50"
-        );
+    let panelId = "teachingRelatedPanel";
+    if (category === "NON-TEACHING") panelId = "nonTeachingPanel";
+    else if (category === "TEACHING") panelId = "teachingPanel";
 
-    }
-    else {
+    const panel = getElement(panelId);
+    if (!panel) return;
 
-        panel.classList.remove(
-            "opacity-50"
-        );
-
-    }
-
+    if (!enabled) panel.classList.add("opacity-50");
+    else panel.classList.remove("opacity-50");
 }
 
 
@@ -3986,53 +2279,17 @@ function updateCategoryState(
    SET CATEGORY POSITIONS
 ========================================================= */
 
-function setCategoryPositions(
-    category,
-    enabled
-) {
+function setCategoryPositions(category, enabled) {
 
-    if (
-        !positionFilters[category]
-    ) {
+    if (!positionFilters[category]) return;
 
-        return;
+    Object.keys(positionFilters[category].positions).forEach(position => {
+        positionFilters[category].positions[position] = enabled;
+    });
 
-    }
-
-
-    Object.keys(
-        positionFilters[
-            category
-        ].positions
-    )
-    .forEach(
-        position => {
-
-            positionFilters[
-                category
-            ].positions[
-                position
-            ] = enabled;
-
-        }
-    );
-
-
-    const checkboxes =
-        document.querySelectorAll(
-            `.position-checkbox[data-category="${category}"]`
-        );
-
-
-    checkboxes.forEach(
-        checkbox => {
-
-            checkbox.checked =
-                enabled;
-
-        }
-    );
-
+    document
+        .querySelectorAll(`.position-checkbox[data-category="${category}"]`)
+        .forEach(checkbox => { checkbox.checked = enabled; });
 }
 
 
@@ -4042,610 +2299,167 @@ function setCategoryPositions(
 
 function generateSummary() {
 
-    debugGroup(
-        "GENERATING SUMMARY",
-        function() {
-
-            debugLog(
-                "Current data rows:",
-                currentData.length
-            );
-
-        }
-    );
-
-
     if (!currentData.length) {
-
-        alert(
-            "No valid data was found."
-        );
-
-        debugError(
-            "generateSummary() stopped because currentData is empty."
-        );
-
+        alert("No valid data was found.");
+        debugError("generateSummary() stopped because currentData is empty.");
         return;
-
     }
 
-
-    const positionColumn =
-        getPositionColumn();
-
-    const incumbentColumn =
-        getIncumbentColumn();
-
-    const categoryColumn =
-        getCategoryColumn();
-
-    const divisionColumn =
-        getDivisionColumn();
-
-
-    debugGroup(
-        "SUMMARY COLUMN CONFIGURATION",
-        function() {
-
-            debugLog(
-                "Position:",
-                positionColumn
-            );
-
-            debugLog(
-                "Incumbent:",
-                incumbentColumn
-            );
-
-            debugLog(
-                "Category:",
-                categoryColumn
-            );
-
-            debugLog(
-                "Division:",
-                divisionColumn
-            );
-
-        }
-    );
-
+    const positionColumn  = getPositionColumn();
+    const incumbentColumn = getIncumbentColumn();
+    const categoryColumn  = getCategoryColumn();
+    const divisionColumn  = getDivisionColumn();
 
     if (!positionColumn) {
-
-        alert(
-            "POSITION TITLE column could not be detected.\n\n" +
-            "Check the browser console (F12)."
-        );
-
+        alert("POSITION TITLE column could not be detected.\n\nCheck the browser console (F12).");
         return;
-
     }
-
 
     if (!incumbentColumn) {
-
-        alert(
-            "NAME OF INCUMBENT column could not be detected.\n\n" +
-            "Check the browser console (F12)."
-        );
-
+        alert("NAME OF INCUMBENT column could not be detected.\n\nCheck the browser console (F12).");
         return;
-
     }
 
+    const summary = {};
 
-    let summary = {};
-
-
-    let statistics = {
-
+    const statistics = {
         totalRows: currentData.length,
-
         blankPosition: 0,
-
         classified: 0,
-
         unclassified: 0,
-
         filteredCategory: 0,
-
         filteredPosition: 0,
-
         filled: 0,
-
         vacant: 0,
-
         divisions: {}
-
     };
 
+    const emptyDivision = () => ({
+        nonTeaching:     { filled: 0, unfilled: 0 },
+        teaching:        { filled: 0, unfilled: 0 },
+        teachingRelated: { filled: 0, unfilled: 0 }
+    });
 
-    currentData.forEach(
-        (row, index) => {
+    currentData.forEach((row, index) => {
 
-            const excelRow =
-                index + 2;
+        const excelRow = index + 2;
 
+        const position = String(row[positionColumn] ?? "").trim();
 
-            const position =
-                String(
-                    row[positionColumn] ?? ""
-                ).trim();
-
-
-            /* =================================================
-               MISSING POSITION
-            ================================================= */
-
-            if (!position) {
-
-                statistics.blankPosition++;
-
-                debugWarn(
-                    `ROW ${excelRow}: Missing position.`,
-                    row
-                );
-
-                return;
-
-            }
-
-
-            /* =================================================
-               CATEGORY
-            ================================================= */
-
-            const excelCategory =
-                categoryColumn
-                    ? row[categoryColumn]
-                    : "";
-
-
-            const category =
-                determineCategory(
-                    position,
-                    excelCategory
-                );
-
-
-            if (!category) {
-
-                statistics.unclassified++;
-
-                debugWarn(
-                    `ROW ${excelRow}: UNCLASSIFIED POSITION`,
-                    {
-                        position,
-                        excelCategory,
-                        row
-                    }
-                );
-
-                return;
-
-            }
-
-
-            statistics.classified++;
-
-
-            /* =================================================
-               CATEGORY FILTER
-            ================================================= */
-
-            if (
-                positionFilters[
-                    category
-                ].enabled === false
-            ) {
-
-                statistics.filteredCategory++;
-
-                debugLog(
-                    `ROW ${excelRow}: Category filtered`,
-                    {
-                        position,
-                        category
-                    }
-                );
-
-                return;
-
-            }
-
-
-            /* =================================================
-               POSITION FILTER
-            ================================================= */
-
-            const positionKey =
-                Object.keys(
-                    positionFilters[
-                        category
-                    ].positions
-                )
-                .find(
-                    key =>
-                        normalize(key) ===
-                        normalize(position)
-                );
-
-
-            if (
-                positionKey &&
-                positionFilters[
-                    category
-                ].positions[
-                    positionKey
-                ] === false
-            ) {
-
-                statistics.filteredPosition++;
-
-                debugLog(
-                    `ROW ${excelRow}: Position filtered`,
-                    {
-                        position,
-                        category
-                    }
-                );
-
-                return;
-
-            }
-
-
-            /* =================================================
-               DIVISION
-            ================================================= */
-
-            const rawDivision =
-                divisionColumn
-                    ? row[divisionColumn]
-                    : "";
-
-
-            const division =
-                normalizeDivision(
-                    rawDivision
-                );
-
-
-            if (!statistics.divisions[division]) {
-
-                statistics.divisions[division] = 0;
-
-            }
-
-
-            statistics.divisions[
-                division
-            ]++;
-
-
-            /* =================================================
-               INCUMBENT
-            ================================================= */
-
-            const incumbent =
-                row[incumbentColumn];
-
-
-            const vacant =
-                isVacant(
-                    incumbent
-                );
-
-
-            const filled =
-                vacant
-                    ? 0
-                    : 1;
-
-
-            const unfilled =
-                vacant
-                    ? 1
-                    : 0;
-
-
-            if (vacant) {
-
-                statistics.vacant++;
-
-            }
-            else {
-
-                statistics.filled++;
-
-            }
-
-
-            /* =================================================
-               DETAILED ROW DEBUG
-            ================================================= */
-
-            debugLog(
-                `ROW ${excelRow} PROCESSED`,
-                {
-                    position,
-                    category,
-                    rawDivision,
-                    normalizedDivision: division,
-                    incumbent,
-                    vacant,
-                    filled,
-                    unfilled
-                }
-            );
-
-
-            /* =================================================
-               INITIALIZE DIVISION
-            ================================================= */
-
-            if (!summary[division]) {
-
-                summary[division] = {
-
-                    nonTeaching: {
-                        filled: 0,
-                        unfilled: 0
-                    },
-
-                    teaching: {
-                        filled: 0,
-                        unfilled: 0
-                    },
-
-                    teachingRelated: {
-                        filled: 0,
-                        unfilled: 0
-                    }
-
-                };
-
-            }
-
-
-            /* =================================================
-               ADD CATEGORY
-            ================================================= */
-
-            if (
-                category ===
-                "NON-TEACHING"
-            ) {
-
-                summary[
-                    division
-                ].nonTeaching.filled +=
-                    filled;
-
-                summary[
-                    division
-                ].nonTeaching.unfilled +=
-                    unfilled;
-
-            }
-
-
-            else if (
-                category ===
-                "TEACHING"
-            ) {
-
-                summary[
-                    division
-                ].teaching.filled +=
-                    filled;
-
-                summary[
-                    division
-                ].teaching.unfilled +=
-                    unfilled;
-
-            }
-
-
-            else if (
-                category ===
-                "TEACHING RELATED"
-            ) {
-
-                summary[
-                    division
-                ].teachingRelated.filled +=
-                    filled;
-
-                summary[
-                    division
-                ].teachingRelated.unfilled +=
-                    unfilled;
-
-            }
-
+        if (!position) {
+            statistics.blankPosition++;
+            debugWarn(`ROW ${excelRow}: Missing position.`, row);
+            return;
         }
-    );
 
+        /* CATEGORY */
+        const excelCategory = categoryColumn ? row[categoryColumn] : "";
+        const category = determineCategory(position, excelCategory);
 
-    /* =========================================================
-       ENSURE ALL DIVISIONS EXIST
-    ========================================================= */
-
-    functionalDivisionOrder.forEach(
-        division => {
-
-            if (!summary[division]) {
-
-                summary[division] = {
-
-                    nonTeaching: {
-                        filled: 0,
-                        unfilled: 0
-                    },
-
-                    teaching: {
-                        filled: 0,
-                        unfilled: 0
-                    },
-
-                    teachingRelated: {
-                        filled: 0,
-                        unfilled: 0
-                    }
-
-                };
-
-            }
-
+        if (!category) {
+            statistics.unclassified++;
+            debugWarn(`ROW ${excelRow}: UNCLASSIFIED POSITION`, { position, excelCategory });
+            return;
         }
-    );
 
+        statistics.classified++;
 
-    /* =========================================================
-       CONVERT SUMMARY
-    ========================================================= */
-
-    generatedSummary =
-        functionalDivisionOrder.map(
-            division => {
-
-                const data =
-                    summary[division];
-
-
-                const nonTeachingFilled =
-                    data.nonTeaching.filled;
-
-
-                const nonTeachingUnfilled =
-                    data.nonTeaching.unfilled;
-
-
-                const nonTeachingTotal =
-                    nonTeachingFilled +
-                    nonTeachingUnfilled;
-
-
-                const teachingFilled =
-                    data.teaching.filled;
-
-
-                const teachingUnfilled =
-                    data.teaching.unfilled;
-
-
-                const teachingTotal =
-                    teachingFilled +
-                    teachingUnfilled;
-
-
-                const teachingRelatedFilled =
-                    data.teachingRelated.filled;
-
-
-                const teachingRelatedUnfilled =
-                    data.teachingRelated.unfilled;
-
-
-                const teachingRelatedTotal =
-                    teachingRelatedFilled +
-                    teachingRelatedUnfilled;
-
-
-                const totalFilled =
-                    nonTeachingFilled +
-                    teachingFilled +
-                    teachingRelatedFilled;
-
-
-                const totalUnfilled =
-                    nonTeachingUnfilled +
-                    teachingUnfilled +
-                    teachingRelatedUnfilled;
-
-
-                const grandTotal =
-                    totalFilled +
-                    totalUnfilled;
-
-
-                const percentageFilled =
-                    grandTotal > 0
-                        ? (
-                            totalFilled /
-                            grandTotal
-                        ) * 100
-                        : 0;
-
-
-                return {
-
-                    division,
-
-                    nonTeachingFilled,
-                    nonTeachingUnfilled,
-                    nonTeachingTotal,
-
-                    teachingFilled,
-                    teachingUnfilled,
-                    teachingTotal,
-
-                    teachingRelatedFilled,
-                    teachingRelatedUnfilled,
-                    teachingRelatedTotal,
-
-                    totalFilled,
-                    totalUnfilled,
-                    grandTotal,
-
-                    percentageFilled
-
-                };
-
-            }
-        );
-
-
-    /* =========================================================
-       FINAL DEBUG REPORT
-    ========================================================= */
-
-    debugGroup(
-        "FINAL SUMMARY DEBUG REPORT",
-        function() {
-
-            console.table(
-                generatedSummary
-            );
-
-            console.log(
-                "Processing statistics:",
-                statistics
-            );
-
-            console.log(
-                "Division distribution:",
-                statistics.divisions
-            );
-
+        /* CATEGORY FILTER */
+        if (positionFilters[category].enabled === false) {
+            statistics.filteredCategory++;
+            return;
         }
-    );
 
+        /* POSITION FILTER */
+        const positionKey = Object.keys(positionFilters[category].positions)
+            .find(key => normalize(key) === normalize(position));
+
+        if (positionKey && positionFilters[category].positions[positionKey] === false) {
+            statistics.filteredPosition++;
+            return;
+        }
+
+        /* DIVISION */
+        const rawDivision = divisionColumn ? row[divisionColumn] : "";
+        const division = normalizeDivision(rawDivision);
+
+        statistics.divisions[division] = (statistics.divisions[division] || 0) + 1;
+
+        /* INCUMBENT */
+        const vacant   = isVacant(row[incumbentColumn]);
+        const filled   = vacant ? 0 : 1;
+        const unfilled = vacant ? 1 : 0;
+
+        if (vacant) statistics.vacant++;
+        else statistics.filled++;
+
+        debugLog(`ROW ${excelRow} PROCESSED`, {
+            position, category, rawDivision, division, vacant
+        });
+
+        if (!summary[division]) summary[division] = emptyDivision();
+
+        if (category === "NON-TEACHING") {
+            summary[division].nonTeaching.filled   += filled;
+            summary[division].nonTeaching.unfilled += unfilled;
+        } else if (category === "TEACHING") {
+            summary[division].teaching.filled   += filled;
+            summary[division].teaching.unfilled += unfilled;
+        } else if (category === "TEACHING RELATED") {
+            summary[division].teachingRelated.filled   += filled;
+            summary[division].teachingRelated.unfilled += unfilled;
+        }
+    });
+
+    /* ENSURE ALL DIVISIONS EXIST */
+    functionalDivisionOrder.forEach(division => {
+        if (!summary[division]) summary[division] = emptyDivision();
+    });
+
+    /* CONVERT SUMMARY */
+    generatedSummary = functionalDivisionOrder.map(division => {
+
+        const data = summary[division];
+
+        const nonTeachingFilled   = data.nonTeaching.filled;
+        const nonTeachingUnfilled = data.nonTeaching.unfilled;
+        const nonTeachingTotal    = nonTeachingFilled + nonTeachingUnfilled;
+
+        const teachingFilled   = data.teaching.filled;
+        const teachingUnfilled = data.teaching.unfilled;
+        const teachingTotal    = teachingFilled + teachingUnfilled;
+
+        const teachingRelatedFilled   = data.teachingRelated.filled;
+        const teachingRelatedUnfilled = data.teachingRelated.unfilled;
+        const teachingRelatedTotal    = teachingRelatedFilled + teachingRelatedUnfilled;
+
+        const totalFilled   = nonTeachingFilled + teachingFilled + teachingRelatedFilled;
+        const totalUnfilled = nonTeachingUnfilled + teachingUnfilled + teachingRelatedUnfilled;
+        const grandTotal    = totalFilled + totalUnfilled;
+
+        const percentageFilled = grandTotal > 0 ? (totalFilled / grandTotal) * 100 : 0;
+
+        return {
+            division,
+            nonTeachingFilled, nonTeachingUnfilled, nonTeachingTotal,
+            teachingFilled, teachingUnfilled, teachingTotal,
+            teachingRelatedFilled, teachingRelatedUnfilled, teachingRelatedTotal,
+            totalFilled, totalUnfilled, grandTotal,
+            percentageFilled
+        };
+    });
+
+    debugGroup("FINAL SUMMARY DEBUG REPORT", function () {
+        console.table(generatedSummary);
+        console.log("Processing statistics:", statistics);
+    });
 
     renderSummary();
 
-    /*
-     * IMPORTANT:
-     * Generate all three reports in the same Generate Summary workflow.
-     * This removes the timing dependency on a second click listener.
-     */
+    /* Generate the additional reports in the same workflow */
     if (typeof generateAllAdditionalSummaries === "function") {
         generateAllAdditionalSummaries();
     }
-
 }
 
 
@@ -4655,437 +2469,115 @@ function generateSummary() {
 
 function renderSummary() {
 
-    const body =
-        getElement(
-            "summaryTableBody"
-        );
-
-    const footer =
-        getElement(
-            "summaryTableFooter"
-        );
-
+    const body   = getElement("summaryTableBody");
+    const footer = getElement("summaryTableFooter");
 
     if (!body || !footer) {
-
-        debugError(
-            "Summary table body/footer missing."
-        );
-
+        debugError("Summary table body/footer missing.");
         return;
-
     }
-
 
     body.innerHTML = "";
 
-
-    let totals = {
-
-        nonTeachingFilled: 0,
-        nonTeachingUnfilled: 0,
-
-        teachingFilled: 0,
-        teachingUnfilled: 0,
-
-        teachingRelatedFilled: 0,
-        teachingRelatedUnfilled: 0,
-
-        totalFilled: 0,
-        totalUnfilled: 0
-
+    const totals = {
+        nonTeachingFilled: 0, nonTeachingUnfilled: 0,
+        teachingFilled: 0, teachingUnfilled: 0,
+        teachingRelatedFilled: 0, teachingRelatedUnfilled: 0,
+        totalFilled: 0, totalUnfilled: 0
     };
 
+    generatedSummary.forEach(item => {
 
-    generatedSummary.forEach(
-        item => {
+        totals.nonTeachingFilled      += item.nonTeachingFilled;
+        totals.nonTeachingUnfilled    += item.nonTeachingUnfilled;
+        totals.teachingFilled         += item.teachingFilled;
+        totals.teachingUnfilled       += item.teachingUnfilled;
+        totals.teachingRelatedFilled  += item.teachingRelatedFilled;
+        totals.teachingRelatedUnfilled+= item.teachingRelatedUnfilled;
+        totals.totalFilled            += item.totalFilled;
+        totals.totalUnfilled          += item.totalUnfilled;
 
-            totals.nonTeachingFilled +=
-                item.nonTeachingFilled;
+        const row = document.createElement("tr");
+        row.className = "hover:bg-slate-50 transition";
 
-            totals.nonTeachingUnfilled +=
-                item.nonTeachingUnfilled;
+        row.innerHTML = `
+            <td class="border border-slate-200 px-4 py-3 font-semibold text-slate-700">${escapeHtml(item.division)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">${formatNumber(item.nonTeachingFilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-red-600">${formatNumber(item.nonTeachingUnfilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center font-semibold">${formatNumber(item.nonTeachingTotal)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">${formatNumber(item.teachingFilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-red-600">${formatNumber(item.teachingUnfilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center font-semibold">${formatNumber(item.teachingTotal)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">${formatNumber(item.teachingRelatedFilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center text-red-600">${formatNumber(item.teachingRelatedUnfilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center font-semibold">${formatNumber(item.teachingRelatedTotal)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 text-emerald-700 font-semibold">${formatNumber(item.totalFilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 text-red-700 font-semibold">${formatNumber(item.totalUnfilled)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 font-bold">${formatNumber(item.grandTotal)}</td>
+            <td class="border border-slate-200 px-3 py-3 text-center bg-indigo-50 font-bold text-indigo-700">${item.percentageFilled.toFixed(2)}%</td>
+        `;
 
+        body.appendChild(row);
+    });
 
-            totals.teachingFilled +=
-                item.teachingFilled;
-
-            totals.teachingUnfilled +=
-                item.teachingUnfilled;
-
-
-            totals.teachingRelatedFilled +=
-                item.teachingRelatedFilled;
-
-            totals.teachingRelatedUnfilled +=
-                item.teachingRelatedUnfilled;
-
-
-            totals.totalFilled +=
-                item.totalFilled;
-
-            totals.totalUnfilled +=
-                item.totalUnfilled;
-
-
-            const row =
-                document.createElement(
-                    "tr"
-                );
-
-
-            row.className =
-                "hover:bg-slate-50 transition";
-
-
-            row.innerHTML = `
-
-                <td class="border border-slate-200 px-4 py-3 font-semibold text-slate-700">
-                    ${escapeHtml(item.division)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">
-                    ${formatNumber(item.nonTeachingFilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-red-600">
-                    ${formatNumber(item.nonTeachingUnfilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center font-semibold">
-                    ${formatNumber(item.nonTeachingTotal)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">
-                    ${formatNumber(item.teachingFilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-red-600">
-                    ${formatNumber(item.teachingUnfilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center font-semibold">
-                    ${formatNumber(item.teachingTotal)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-emerald-600">
-                    ${formatNumber(item.teachingRelatedFilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center text-red-600">
-                    ${formatNumber(item.teachingRelatedUnfilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center font-semibold">
-                    ${formatNumber(item.teachingRelatedTotal)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 text-emerald-700 font-semibold">
-                    ${formatNumber(item.totalFilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 text-red-700 font-semibold">
-                    ${formatNumber(item.totalUnfilled)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center bg-blue-50 font-bold">
-                    ${formatNumber(item.grandTotal)}
-                </td>
-
-                <td class="border border-slate-200 px-3 py-3 text-center bg-indigo-50 font-bold text-indigo-700">
-                    ${item.percentageFilled.toFixed(2)}%
-                </td>
-
-            `;
-
-
-            body.appendChild(
-                row
-            );
-
-        }
-    );
-
-
-    /* =========================================================
-       TOTALS
-    ========================================================= */
-
-    const nonTeachingTotal =
-        totals.nonTeachingFilled +
-        totals.nonTeachingUnfilled;
-
-
-    const teachingTotal =
-        totals.teachingFilled +
-        totals.teachingUnfilled;
-
-
-    const teachingRelatedTotal =
-        totals.teachingRelatedFilled +
-        totals.teachingRelatedUnfilled;
-
-
-    const grandTotal =
-        totals.totalFilled +
-        totals.totalUnfilled;
-
-
-    const percentageFilled =
-        grandTotal > 0
-            ? (
-                totals.totalFilled /
-                grandTotal
-            ) * 100
-            : 0;
-
-
-    /* =========================================================
-       FOOTER
-    ========================================================= */
+    /* TOTALS */
+    const nonTeachingTotal     = totals.nonTeachingFilled + totals.nonTeachingUnfilled;
+    const teachingTotal        = totals.teachingFilled + totals.teachingUnfilled;
+    const teachingRelatedTotal = totals.teachingRelatedFilled + totals.teachingRelatedUnfilled;
+    const grandTotal           = totals.totalFilled + totals.totalUnfilled;
+    const percentageFilled     = grandTotal > 0 ? (totals.totalFilled / grandTotal) * 100 : 0;
 
     footer.innerHTML = `
-
         <tr>
-
-            <td class="border border-slate-300 px-4 py-4">
-                GRAND TOTAL
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.nonTeachingFilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.nonTeachingUnfilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(nonTeachingTotal)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.teachingFilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.teachingUnfilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(teachingTotal)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.teachingRelatedFilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(totals.teachingRelatedUnfilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center">
-                ${formatNumber(teachingRelatedTotal)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">
-                ${formatNumber(totals.totalFilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">
-                ${formatNumber(totals.totalUnfilled)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">
-                ${formatNumber(grandTotal)}
-            </td>
-
-            <td class="border border-slate-300 px-3 py-4 text-center bg-indigo-100 text-indigo-800">
-                ${percentageFilled.toFixed(2)}%
-            </td>
-
+            <td class="border border-slate-300 px-4 py-4">GRAND TOTAL</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.nonTeachingFilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.nonTeachingUnfilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(nonTeachingTotal)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.teachingFilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.teachingUnfilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(teachingTotal)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.teachingRelatedFilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(totals.teachingRelatedUnfilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center">${formatNumber(teachingRelatedTotal)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">${formatNumber(totals.totalFilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">${formatNumber(totals.totalUnfilled)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center bg-blue-100">${formatNumber(grandTotal)}</td>
+            <td class="border border-slate-300 px-3 py-4 text-center bg-indigo-100 text-indigo-800">${percentageFilled.toFixed(2)}%</td>
         </tr>
-
     `;
 
+    /* CARDS */
+    const setText = (id, text) => {
+        const el = getElement(id);
+        if (el) el.textContent = text;
+    };
 
-    /* =========================================================
-       CARDS
-    ========================================================= */
+    const vacancyRate = grandTotal > 0 ? (totals.totalUnfilled / grandTotal) * 100 : 0;
 
-    const totalFilledCard =
-        getElement(
-            "totalFilledCard"
+    setText("totalFilledCard",    formatNumber(totals.totalFilled));
+    setText("totalUnfilledCard",  formatNumber(totals.totalUnfilled));
+    setText("totalPositionsCard", formatNumber(grandTotal));
+    setText("vacancyRateCard",    `${vacancyRate.toFixed(2)}%`);
+    setText("filledRateCard",     `${percentageFilled.toFixed(2)}%`);
+
+    /* DATE */
+    const summaryDate = getElement("summaryDate");
+
+    if (summaryDate && summaryDate.value) {
+        const date = new Date(summaryDate.value + "-01T00:00:00");
+        setText(
+            "summaryAsOf",
+            `As of ${date.toLocaleString("en-US", { month: "long", year: "numeric" }).toUpperCase()}`
         );
-
-    if (totalFilledCard) {
-
-        totalFilledCard.textContent =
-            formatNumber(
-                totals.totalFilled
-            );
-
     }
 
+    const summaryCards = getElement("summaryCards");
+    if (summaryCards) summaryCards.classList.remove("hidden");
 
-    const totalUnfilledCard =
-        getElement(
-            "totalUnfilledCard"
-        );
+    const summarySection = getElement("summarySection");
+    if (summarySection) summarySection.classList.remove("hidden");
 
-    if (totalUnfilledCard) {
-
-        totalUnfilledCard.textContent =
-            formatNumber(
-                totals.totalUnfilled
-            );
-
-    }
-
-
-    const totalPositionsCard =
-        getElement(
-            "totalPositionsCard"
-        );
-
-    if (totalPositionsCard) {
-
-        totalPositionsCard.textContent =
-            formatNumber(
-                grandTotal
-            );
-
-    }
-
-
-    const vacancyRate =
-        grandTotal > 0
-            ? (
-                totals.totalUnfilled /
-                grandTotal
-            ) * 100
-            : 0;
-
-
-    const vacancyRateCard =
-        getElement(
-            "vacancyRateCard"
-        );
-
-    if (vacancyRateCard) {
-
-        vacancyRateCard.textContent =
-            `${vacancyRate.toFixed(2)}%`;
-
-    }
-
-
-    const filledRateCard =
-        getElement(
-            "filledRateCard"
-        );
-
-    if (filledRateCard) {
-
-        filledRateCard.textContent =
-            `${percentageFilled.toFixed(2)}%`;
-
-    }
-
-
-    /* =========================================================
-       DATE
-    ========================================================= */
-
-    const summaryDate =
-        getElement(
-            "summaryDate"
-        );
-
-
-    if (
-        summaryDate &&
-        summaryDate.value
-    ) {
-
-        const date =
-            new Date(
-                summaryDate.value +
-                "-01T00:00:00"
-            );
-
-
-        const summaryAsOf =
-            getElement(
-                "summaryAsOf"
-            );
-
-
-        if (summaryAsOf) {
-
-            summaryAsOf.textContent =
-                `As of ${
-                    date.toLocaleString(
-                        "en-US",
-                        {
-                            month: "long",
-                            year: "numeric"
-                        }
-                    ).toUpperCase()
-                }`;
-
-        }
-
-    }
-
-
-    const summaryCards =
-        getElement(
-            "summaryCards"
-        );
-
-    if (summaryCards) {
-
-        summaryCards.classList.remove(
-            "hidden"
-        );
-
-    }
-
-
-    const summarySection =
-        getElement(
-            "summarySection"
-        );
-
-    if (summarySection) {
-
-        summarySection.classList.remove(
-            "hidden"
-        );
-
-    }
-
-
-    debugLog(
-        "Summary rendered successfully."
-    );
-
-    debugLog(
-        "Grand Total:",
-        grandTotal
-    );
-
-    debugLog(
-        "Filled:",
-        totals.totalFilled
-    );
-
-    debugLog(
-        "Unfilled:",
-        totals.totalUnfilled
-    );
-
+    debugLog("Summary rendered. Grand total:", grandTotal);
 }
 
 
@@ -5095,355 +2587,100 @@ function renderSummary() {
 
 function exportSummary() {
 
-    debugLog(
-        "Export button clicked."
-    );
-
-
-    if (
-        generatedSummary.length === 0
-    ) {
-
-        alert(
-            "Please generate the summary first."
-        );
-
-        debugWarn(
-            "Export cancelled because generatedSummary is empty."
-        );
-
+    if (generatedSummary.length === 0) {
+        alert("Please generate the summary first.");
         return;
-
     }
 
-
-    if (
-        typeof XLSX === "undefined"
-    ) {
-
-        debugError(
-            "XLSX library missing during export."
-        );
-
-        alert(
-            "Excel export library is missing."
-        );
-
+    if (typeof XLSX === "undefined") {
+        debugError("XLSX library missing during export.");
+        alert("Excel export library is missing.");
         return;
-
     }
-
-
-    debugLog(
-        "Exporting rows:",
-        generatedSummary.length
-    );
-
 
     const excelData = [
-
-        [
-            "SUMMARY OF FILLED AND UNFILLED POSITIONS"
-        ],
-
-        [
-            getElement(
-                "summaryAsOf"
-            )?.textContent || ""
-        ],
-
+        ["SUMMARY OF FILLED AND UNFILLED POSITIONS"],
+        [getElement("summaryAsOf")?.textContent || ""],
         [],
-
         [
-
             "FUNCTIONAL DIVISION",
-
-            "NON-TEACHING FILLED",
-            "NON-TEACHING UNFILLED",
-            "NON-TEACHING TOTAL",
-
-            "TEACHING FILLED",
-            "TEACHING UNFILLED",
-            "TEACHING TOTAL",
-
-            "TEACHING RELATED FILLED",
-            "TEACHING RELATED UNFILLED",
-            "TEACHING RELATED TOTAL",
-
-            "TOTAL FILLED",
-            "TOTAL UNFILLED",
-            "GRAND TOTAL",
-
+            "NON-TEACHING FILLED", "NON-TEACHING UNFILLED", "NON-TEACHING TOTAL",
+            "TEACHING FILLED", "TEACHING UNFILLED", "TEACHING TOTAL",
+            "TEACHING RELATED FILLED", "TEACHING RELATED UNFILLED", "TEACHING RELATED TOTAL",
+            "TOTAL FILLED", "TOTAL UNFILLED", "GRAND TOTAL",
             "% FILLED"
-
         ]
-
     ];
 
+    generatedSummary.forEach(item => {
+        excelData.push([
+            item.division,
+            item.nonTeachingFilled, item.nonTeachingUnfilled, item.nonTeachingTotal,
+            item.teachingFilled, item.teachingUnfilled, item.teachingTotal,
+            item.teachingRelatedFilled, item.teachingRelatedUnfilled, item.teachingRelatedTotal,
+            item.totalFilled, item.totalUnfilled, item.grandTotal,
+            item.percentageFilled / 100
+        ]);
+    });
 
-    generatedSummary.forEach(
-        item => {
+    const totals = generatedSummary.reduce((t, item) => {
+        t.nonTeachingFilled      += item.nonTeachingFilled;
+        t.nonTeachingUnfilled    += item.nonTeachingUnfilled;
+        t.teachingFilled         += item.teachingFilled;
+        t.teachingUnfilled       += item.teachingUnfilled;
+        t.teachingRelatedFilled  += item.teachingRelatedFilled;
+        t.teachingRelatedUnfilled+= item.teachingRelatedUnfilled;
+        t.filled                 += item.totalFilled;
+        t.unfilled               += item.totalUnfilled;
+        return t;
+    }, {
+        nonTeachingFilled: 0, nonTeachingUnfilled: 0,
+        teachingFilled: 0, teachingUnfilled: 0,
+        teachingRelatedFilled: 0, teachingRelatedUnfilled: 0,
+        filled: 0, unfilled: 0
+    });
 
-            excelData.push([
-
-                item.division,
-
-                item.nonTeachingFilled,
-                item.nonTeachingUnfilled,
-                item.nonTeachingTotal,
-
-                item.teachingFilled,
-                item.teachingUnfilled,
-                item.teachingTotal,
-
-                item.teachingRelatedFilled,
-                item.teachingRelatedUnfilled,
-                item.teachingRelatedTotal,
-
-                item.totalFilled,
-                item.totalUnfilled,
-                item.grandTotal,
-
-                item.percentageFilled / 100
-
-            ]);
-
-        }
-    );
-
-
-    /* =========================================================
-       TOTALS
-    ========================================================= */
-
-    const totals =
-        generatedSummary.reduce(
-            (total, item) => {
-
-                total.nonTeachingFilled +=
-                    item.nonTeachingFilled;
-
-                total.nonTeachingUnfilled +=
-                    item.nonTeachingUnfilled;
-
-
-                total.teachingFilled +=
-                    item.teachingFilled;
-
-                total.teachingUnfilled +=
-                    item.teachingUnfilled;
-
-
-                total.teachingRelatedFilled +=
-                    item.teachingRelatedFilled;
-
-                total.teachingRelatedUnfilled +=
-                    item.teachingRelatedUnfilled;
-
-
-                total.filled +=
-                    item.totalFilled;
-
-                total.unfilled +=
-                    item.totalUnfilled;
-
-
-                return total;
-
-            },
-            {
-
-                nonTeachingFilled: 0,
-                nonTeachingUnfilled: 0,
-
-                teachingFilled: 0,
-                teachingUnfilled: 0,
-
-                teachingRelatedFilled: 0,
-                teachingRelatedUnfilled: 0,
-
-                filled: 0,
-                unfilled: 0
-
-            }
-        );
-
-
-    const totalPositions =
-        totals.filled +
-        totals.unfilled;
-
+    const totalPositions = totals.filled + totals.unfilled;
 
     excelData.push([
-
         "GRAND TOTAL",
-
-        totals.nonTeachingFilled,
-
-        totals.nonTeachingUnfilled,
-
-        totals.nonTeachingFilled +
-        totals.nonTeachingUnfilled,
-
-
-        totals.teachingFilled,
-
-        totals.teachingUnfilled,
-
-        totals.teachingFilled +
-        totals.teachingUnfilled,
-
-
-        totals.teachingRelatedFilled,
-
-        totals.teachingRelatedUnfilled,
-
-        totals.teachingRelatedFilled +
-        totals.teachingRelatedUnfilled,
-
-
-        totals.filled,
-
-        totals.unfilled,
-
-        totalPositions,
-
-        totalPositions > 0
-            ? totals.filled /
-              totalPositions
-            : 0
-
+        totals.nonTeachingFilled, totals.nonTeachingUnfilled,
+        totals.nonTeachingFilled + totals.nonTeachingUnfilled,
+        totals.teachingFilled, totals.teachingUnfilled,
+        totals.teachingFilled + totals.teachingUnfilled,
+        totals.teachingRelatedFilled, totals.teachingRelatedUnfilled,
+        totals.teachingRelatedFilled + totals.teachingRelatedUnfilled,
+        totals.filled, totals.unfilled, totalPositions,
+        totalPositions > 0 ? totals.filled / totalPositions : 0
     ]);
 
-
-    /* =========================================================
-       CREATE WORKBOOK
-    ========================================================= */
-
-    const newWorkbook =
-        XLSX.utils.book_new();
-
-
-    const worksheet =
-        XLSX.utils.aoa_to_sheet(
-            excelData
-        );
-
-
-    /* =========================================================
-       MERGES
-    ========================================================= */
+    const newWorkbook = XLSX.utils.book_new();
+    const worksheet = XLSX.utils.aoa_to_sheet(excelData);
 
     worksheet["!merges"] = [
-
-        {
-            s: {
-                r: 0,
-                c: 0
-            },
-
-            e: {
-                r: 0,
-                c: 13
-            }
-        },
-
-        {
-            s: {
-                r: 1,
-                c: 0
-            },
-
-            e: {
-                r: 1,
-                c: 13
-            }
-        }
-
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } }
     ];
-
-
-    /* =========================================================
-       COLUMN WIDTHS
-    ========================================================= */
 
     worksheet["!cols"] = [
-
         { wch: 25 },
-
-        { wch: 18 },
-        { wch: 18 },
-        { wch: 18 },
-
-        { wch: 18 },
-        { wch: 18 },
-        { wch: 18 },
-
-        { wch: 22 },
-        { wch: 22 },
-        { wch: 22 },
-
-        { wch: 15 },
-        { wch: 15 },
-        { wch: 15 },
-
+        { wch: 18 }, { wch: 18 }, { wch: 18 },
+        { wch: 18 }, { wch: 18 }, { wch: 18 },
+        { wch: 22 }, { wch: 22 }, { wch: 22 },
+        { wch: 15 }, { wch: 15 }, { wch: 15 },
         { wch: 12 }
-
     ];
 
-
-    /* =========================================================
-       PERCENT FORMAT
-       
-       HEADER = ROW 3
-       FIRST DATA = ROW 4
-       TOTALS = LAST ROW
-    ========================================================= */
-
-    for (
-        let row = 4;
-        row < excelData.length;
-        row++
-    ) {
-
-        const cell =
-            XLSX.utils.encode_cell({
-
-                r: row,
-                c: 13
-
-            });
-
-
-        if (
-            worksheet[cell]
-        ) {
-
-            worksheet[cell].z =
-                "0.00%";
-
-        }
-
+    /* Header = row 3, first data = row 4, totals = last row */
+    for (let row = 4; row < excelData.length; row++) {
+        const cell = XLSX.utils.encode_cell({ r: row, c: 13 });
+        if (worksheet[cell]) worksheet[cell].z = "0.00%";
     }
 
+    XLSX.utils.book_append_sheet(newWorkbook, worksheet, "SUMMARY");
+    XLSX.writeFile(newWorkbook, "SUMMARY_FILLED_AND_UNFILLED_POSITIONS.xlsx");
 
-    XLSX.utils.book_append_sheet(
-        newWorkbook,
-        worksheet,
-        "SUMMARY"
-    );
-
-
-    XLSX.writeFile(
-        newWorkbook,
-        "SUMMARY_FILLED_AND_UNFILLED_POSITIONS.xlsx"
-    );
-
-
-    debugLog(
-        "Excel export completed successfully."
-    );
-
+    debugLog("Excel export completed successfully.");
 }
 
 
@@ -5452,16 +2689,8 @@ function exportSummary() {
 ========================================================= */
 
 function formatNumber(value) {
-
-    return new Intl.NumberFormat(
-        "en-US",
-        {
-            maximumFractionDigits: 0
-        }
-    ).format(
-        Number(value) || 0
-    );
-
+    return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 })
+        .format(Number(value) || 0);
 }
 
 
@@ -5471,83 +2700,32 @@ function formatNumber(value) {
 
 function escapeHtml(value) {
 
-    if (
-        value === null ||
-        value === undefined
-    ) {
-
-        return "";
-
-    }
-
+    if (value === null || value === undefined) return "";
 
     return String(value)
-
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-
-        .replace(
-            /</g,
-            "&lt;"
-        )
-
-        .replace(
-            />/g,
-            "&gt;"
-        )
-
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-
-        .replace(
-            /'/g,
-            "&#039;"
-        );
-
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
 }
+
+
 /* =========================================================
    FORMAT FILE SIZE
 ========================================================= */
 
 function formatFileSize(bytes) {
 
-    if (!bytes) {
-        return "0 KB";
-    }
+    if (!bytes) return "0 KB";
 
+    const units = ["B", "KB", "MB", "GB"];
+    const index = Math.floor(Math.log(bytes) / Math.log(1024));
+    const size = bytes / Math.pow(1024, index);
 
-    const units = [
-        "B",
-        "KB",
-        "MB",
-        "GB"
-    ];
-
-
-    const index =
-        Math.floor(
-            Math.log(bytes) /
-            Math.log(1024)
-        );
-
-
-    const size =
-        bytes /
-        Math.pow(
-            1024,
-            index
-        );
-
-
-    return `${size.toFixed(
-        index === 0 ? 0 : 1
-    )} ${units[index]}`;
-
+    return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
 }
+
 
 /* =========================================================
    INITIALIZE APPLICATION
@@ -5555,690 +2733,264 @@ function formatFileSize(bytes) {
 
 function initializeApplication() {
 
-    console.clear();
-
-    console.log(
-        "================================================"
-    );
-
-    console.log(
-        "POSITION SUMMARY SYSTEM INITIALIZING"
-    );
-
-    console.log(
-        "================================================"
-    );
-
-
-    /* =====================================================
-       CHECK XLSX
-    ===================================================== */
-
-    if (
-        typeof XLSX === "undefined"
-    ) {
-
-        console.error(
-            "❌ XLSX / SheetJS is NOT available."
-        );
-
-        console.error(
-            "Make sure the XLSX library is loaded BEFORE this script."
-        );
-
-    }
-    else {
-
-        console.log(
-            "✅ XLSX / SheetJS detected."
-        );
-
+    if (typeof XLSX === "undefined") {
+        console.error("XLSX / SheetJS is NOT available. Load it BEFORE this script.");
+    } else {
+        debugLog("XLSX / SheetJS detected.");
     }
 
-
-    /* =====================================================
-       CHECK DOM
-    ===================================================== */
-
-    const domReady =
-        checkRequiredElements();
-
-
-    if (!domReady) {
-
-        console.error(
-            "❌ Application initialization stopped because required HTML elements are missing."
-        );
-
+    if (!checkRequiredElements()) {
+        console.error("Application initialization stopped because required HTML elements are missing.");
         return;
-
     }
-
 
     initializeDate();
 
+    const excelFile                = getElement("excelFile");
+    const sheetSelect              = getElement("sheetSelect");
+    const generateBtn              = getElement("generateBtn");
+    const positionFilterBtn        = getElement("positionFilterBtn");
+    const closePositionModalBtn    = getElement("closePositionModalBtn");
+    const cancelPositionFilterBtn  = getElement("cancelPositionFilterBtn");
+    const applyPositionFilterBtn   = getElement("applyPositionFilterBtn");
+    const resetPositionFilterBtn   = getElement("resetPositionFilterBtn");
+    const exportBtn                = getElement("exportBtn");
+    const positionSearch           = getElement("positionSearch");
 
-    /* =====================================================
-       ELEMENT REFERENCES
-    ===================================================== */
-
-    const excelFile =
-        getElement(
-            "excelFile"
-        );
-
-    const sheetSelect =
-        getElement(
-            "sheetSelect"
-        );
-
-    const generateBtn =
-        getElement(
-            "generateBtn"
-        );
-
-    const positionFilterBtn =
-        getElement(
-            "positionFilterBtn"
-        );
-
-    const closePositionModalBtn =
-        getElement(
-            "closePositionModalBtn"
-        );
-
-    const cancelPositionFilterBtn =
-        getElement(
-            "cancelPositionFilterBtn"
-        );
-
-    const applyPositionFilterBtn =
-        getElement(
-            "applyPositionFilterBtn"
-        );
-
-    const resetPositionFilterBtn =
-        getElement(
-            "resetPositionFilterBtn"
-        );
-
-    const exportBtn =
-        getElement(
-            "exportBtn"
-        );
-
-    const positionSearch =
-        getElement(
-            "positionSearch"
-        );
-
-
-    /* =====================================================
-       FILE UPLOAD
-    ===================================================== */
-
-    if (excelFile) {
-
-        excelFile.addEventListener(
-            "change",
-            handleExcelUpload
-        );
-
-    }
-
-
-    /* =====================================================
-       SHEET CHANGE
-    ===================================================== */
+    if (excelFile) excelFile.addEventListener("change", handleExcelUpload);
 
     if (sheetSelect) {
-
-        sheetSelect.addEventListener(
-            "change",
-            function() {
-
-                debugLog(
-                    "Worksheet changed to:",
-                    this.value
-                );
-
-                resetAllPositionFilters();
-
-                loadWorksheet();
-
-            }
-        );
-
+        sheetSelect.addEventListener("change", function () {
+            debugLog("Worksheet changed to:", this.value);
+            resetAllPositionFilters();
+            loadWorksheet();
+        });
     }
 
+    if (generateBtn) generateBtn.addEventListener("click", generateSummary);
 
-    /* =====================================================
-       GENERATE
-    ===================================================== */
-
-    if (generateBtn) {
-
-        generateBtn.addEventListener(
-            "click",
-            generateSummary
-        );
-
-    }
-
-
-    /* =====================================================
-       POSITION FILTER
-    ===================================================== */
-
-    if (positionFilterBtn) {
-
-        positionFilterBtn.addEventListener(
-            "click",
-            openPositionFilter
-        );
-
-    }
-
-
-    if (closePositionModalBtn) {
-
-        closePositionModalBtn.addEventListener(
-            "click",
-            closePositionFilterModal
-        );
-
-    }
-
-
-    if (cancelPositionFilterBtn) {
-
-        cancelPositionFilterBtn.addEventListener(
-            "click",
-            closePositionFilterModal
-        );
-
-    }
-
+    if (positionFilterBtn)       positionFilterBtn.addEventListener("click", openPositionFilter);
+    if (closePositionModalBtn)   closePositionModalBtn.addEventListener("click", closePositionFilterModal);
+    if (cancelPositionFilterBtn) cancelPositionFilterBtn.addEventListener("click", closePositionFilterModal);
 
     if (applyPositionFilterBtn) {
-
-        applyPositionFilterBtn.addEventListener(
-            "click",
-            function() {
-
-                closePositionFilterModal();
-
-                alert(
-                    "Position filter applied successfully."
-                );
-
-            }
-        );
-
+        applyPositionFilterBtn.addEventListener("click", function () {
+            closePositionFilterModal();
+            alert("Position filter applied successfully.");
+        });
     }
-
-
-    /* =====================================================
-       RESET FILTER
-    ===================================================== */
 
     if (resetPositionFilterBtn) {
-
-        resetPositionFilterBtn.addEventListener(
-            "click",
-            function() {
-
-                resetAllPositionFilters();
-
-                renderPositionLists();
-
-            }
-        );
-
+        resetPositionFilterBtn.addEventListener("click", function () {
+            resetAllPositionFilters();
+            renderPositionLists();
+        });
     }
 
-
-    /* =====================================================
-       CATEGORY TOGGLES
-    ===================================================== */
-
+    /* CATEGORY TOGGLES */
     const categoryToggles = {
-
-        "nonTeachingCategoryToggle":
-            "NON-TEACHING",
-
-        "teachingCategoryToggle":
-            "TEACHING",
-
-        "teachingRelatedCategoryToggle":
-            "TEACHING RELATED"
-
+        "nonTeachingCategoryToggle":     "NON-TEACHING",
+        "teachingCategoryToggle":        "TEACHING",
+        "teachingRelatedCategoryToggle": "TEACHING RELATED"
     };
 
+    Object.entries(categoryToggles).forEach(([id, category]) => {
+        const toggle = getElement(id);
+        if (!toggle) return;
 
-    Object.entries(
-        categoryToggles
-    ).forEach(
-        ([id, category]) => {
+        toggle.addEventListener("change", function () {
+            positionFilters[category].enabled = this.checked;
+            updateCategoryState(category);
+        });
+    });
 
-            const toggle =
-                getElement(id);
+    /* CHECKBOX STATE */
+    document.addEventListener("change", function (event) {
 
+        if (!event.target.classList.contains("position-checkbox")) return;
 
-            if (!toggle) {
-                return;
-            }
+        const category = event.target.dataset.category;
+        const position = event.target.dataset.position;
 
-
-            toggle.addEventListener(
-                "change",
-                function() {
-
-                    positionFilters[
-                        category
-                    ].enabled =
-                        this.checked;
-
-
-                    debugLog(
-                        `Category ${category} enabled:`,
-                        this.checked
-                    );
-
-
-                    updateCategoryState(
-                        category
-                    );
-
-                }
-            );
-
+        if (!positionFilters[category]) {
+            debugError("Checkbox category does not exist:", category);
+            return;
         }
-    );
 
+        const key = Object.keys(positionFilters[category].positions)
+            .find(item => normalize(item) === normalize(position));
 
-    /* =====================================================
-       CHECKBOX STATE
-    ===================================================== */
-
-    document.addEventListener(
-        "change",
-        function(event) {
-
-            if (
-                !event.target.classList.contains(
-                    "position-checkbox"
-                )
-            ) {
-
-                return;
-
-            }
-
-
-            const category =
-                event.target.dataset.category;
-
-
-            const position =
-                event.target.dataset.position;
-
-
-            if (
-                !positionFilters[category]
-            ) {
-
-                debugError(
-                    "Checkbox category does not exist:",
-                    category
-                );
-
-                return;
-
-            }
-
-
-            const key =
-                Object.keys(
-                    positionFilters[
-                        category
-                    ].positions
-                )
-                .find(
-                    item =>
-                        normalize(item) ===
-                        normalize(position)
-                );
-
-
-            if (key) {
-
-                positionFilters[
-                    category
-                ].positions[
-                    key
-                ] =
-                    event.target.checked;
-
-
-                debugLog(
-                    "Position filter changed:",
-                    {
-                        category,
-                        position: key,
-                        enabled:
-                            event.target.checked
-                    }
-                );
-
-            }
-            else {
-
-                debugWarn(
-                    "Could not save checkbox state:",
-                    {
-                        category,
-                        position
-                    }
-                );
-
-            }
-
+        if (key) {
+            positionFilters[category].positions[key] = event.target.checked;
+        } else {
+            debugWarn("Could not save checkbox state:", { category, position });
         }
-    );
+    });
 
-
-    /* =====================================================
-       POSITION SEARCH
-    ===================================================== */
-
+    /* POSITION SEARCH */
     if (positionSearch) {
+        positionSearch.addEventListener("input", function () {
 
-        positionSearch.addEventListener(
-            "input",
-            function() {
+            const keyword = this.value.toLowerCase().trim();
 
-                const keyword =
-                    this.value
-                        .toLowerCase()
-                        .trim();
-
-
-                const items =
-                    document.querySelectorAll(
-                        ".position-item"
-                    );
-
-
-                items.forEach(
-                    item => {
-
-                        const position =
-                            item.dataset.position;
-
-
-                        if (
-                            position.includes(
-                                keyword
-                            )
-                        ) {
-
-                            item.classList.remove(
-                                "hidden"
-                            );
-
-                        }
-                        else {
-
-                            item.classList.add(
-                                "hidden"
-                            );
-
-                        }
-
-                    }
-                );
-
-            }
-        );
-
+            document.querySelectorAll(".position-item").forEach(item => {
+                if (item.dataset.position.includes(keyword)) item.classList.remove("hidden");
+                else item.classList.add("hidden");
+            });
+        });
     }
 
+    if (exportBtn) exportBtn.addEventListener("click", exportSummary);
 
-    /* =====================================================
-       EXPORT
-    ===================================================== */
-
-    if (exportBtn) {
-
-        exportBtn.addEventListener(
-            "click",
-            exportSummary
-        );
-
-    }
-
-
-    /* =====================================================
-       INITIALIZATION COMPLETE
-    ===================================================== */
-
-    console.log(
-        "================================================"
-    );
-
-    console.log(
-        "✅ POSITION SUMMARY SYSTEM READY"
-    );
-
-    console.log(
-        "Debug mode:",
-        DEBUG_MODE
-    );
-
-    console.log(
-        "Upload an Excel file to begin."
-    );
-
-    console.log(
-        "================================================"
-    );
-
+    debugLog("POSITION SUMMARY SYSTEM READY. Upload an Excel file to begin.");
 }
 
-
-/* =========================================================
-   SAFE DOM INITIALIZATION
-
-   This prevents errors when the script is loaded
-   before the HTML elements exist.
-========================================================= */
-
-if (
-    document.readyState ===
-    "loading"
-) {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeApplication
-    );
-
-}
-else {
-
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initializeApplication);
+} else {
     initializeApplication();
-
 }
 
 
-
 /* =========================================================
-   ADDITIONAL PLANTILLA + JHS SCHOOL SUMMARIES  (FIXED)
+   ADDITIONAL PLANTILLA + JHS SCHOOL SUMMARIES
+
+   SUMMARY 2: Breakdown by Plantilla Assignment, Position, Category.
+   SUMMARY 3: JHS positions by school, grouped into IU and NON-IU.
+
+   The IU school list is no longer hardcoded. Each division pastes
+   its own list into the "IU Schools" panel; it is saved in the
+   browser (localStorage).
 ========================================================= */
-
-/*
-===========================================================
-ADDITIONAL PLANTILLA + JHS SCHOOL SUMMARIES  (FIXED)
-Works with the existing Position Summary application.
-
-FIXES APPLIED (compared to the original version):
-1. Export button clicks now use EVENT DELEGATION on `document`.
-   Previously the click listeners were attached only once, directly
-   to the button elements, at page load. Changing the sheet dropdown
-   removes and rebuilds the whole section (including the buttons),
-   which wiped out those listeners forever -> the "Export" buttons
-   stopped doing anything after the first sheet change. Delegated
-   listeners survive any number of rebuilds because they check
-   event.target.id at click time instead of relying on a reference
-   to a specific (possibly stale) DOM node.
-2. getRealSchoolColumn() now logs the columns it found and the
-   match result to the console, so a "school column not detected"
-   failure can be diagnosed instead of just showing an alert.
-3. ensureAdditionalSummaryArea() logs an error (instead of silently
-   doing nothing) if #summarySection can't be found, and falls back
-   to appending the section to <body> so the buttons still exist.
-
-SUMMARY 2:
-Breakdown by Plantilla Assignment / Functional Division,
-Position and Category.
-
-Rules:
-OSDS, CID, SGOD, ALS, KINDER, ELEM, SHS are recognized
-from the Plantilla Assignment / Functional Division column.
-Anything else goes to JHS.
-
-SUMMARY 3:
-JHS positions by school, grouped into IU and NON-IU.
-Filled/Unfilled is based on Name of Incumbent.
-===========================================================
-*/
 
 (function () {
     "use strict";
 
-    const ADDITIONAL_IU_SCHOOLS = new Set([
-        "ALFONSO INTEGRATED HIGH SCHOOL",
-        "AMADEO NATIONAL HIGH SCHOOL",
-        "AMAYA SCHOOL OF HOME INDUSTRIES",
-        "BAGBAG NATIONAL HIGH SCHOOL (LIGTONG NATIONAL HIGH SCHOOL)",
-        "BENDITA INTEGRATED HIGH SCHOOL",
-        "BINAKAYAN NATIONAL HIGH SCHOOL",
-        "BUCAL NATIONAL INTEGRATED SCHOOL",
-        "BULIHAN INTEGRATED NATIONAL HIGH SCHOOL",
-        "CARMONA NATIONAL HIGH SCHOOL",
-        "CAVITE SCIENCE INTEGRATED SCHOOL",
-        "CONSTANCIO E. AURE, SR. NATIONAL HIGH SCHOOL",
-        "EMILIANO TRIA TIRONA MEMORIAL NATIONAL INTEGRATED HIGH SCHOOL",
-        "FRANCISCO OSORIO INTEGRATED SENIOR HIGH SCHOOL",
-        "FRANCISO P. TOLENTINO INTEGRATED HIGH SCHOOL",
-        "GEN. EMILIO AGUINALDO - BAILEN INTEGRATED SCHOOL",
-        "GEN. MARIANO ALVAREZ TECHNICAL HIGH SCHOOL",
-        "GEN. VITO BELARMINO INTEGRATED NATIONAL HIGH SCHOOL",
-        "KAONG NATIONAL HIGH SCHOOL",
-        "KAYTITINGA INTEGRATED SCHOOL",
-        "LUCSUHIN INTEGRATED SCHOOL",
-        "LUIS AGUADO NATIONAL HIGH SCHOOL",
-        "LUMAMPONG INTEGRATED NATIONAL HIGH SCHOOL",
-        "LUMIL INTEGRATED NATIONAL HIGH SCHOOL",
-        "MALABAG NATIONAL HIGH SCHOOL",
-        "MARAGONDON NATIONAL HIGH SCHOOL",
-        "MUNTING ILOG INTEGRATED NATIONAL HIGH SCHOOL",
-        "NAIC COASTAL INTEGRATED NATIONAL HIGH SCHOOL",
-        "NAIC INTEGRATED NATIONAL HIGH SCHOOL",
-        "NOVELETA NATIONAL HIGH SCHOOL",
-        "ROSARIO NATIONAL HIGH SCHOOL (FORMERLY A. ABADILLA NATIONAL HIGH SCHOOL)",
-        "SAN JOSE COMMUNITY HIGH SCHOOL",
-        "TAGAYTAY CITY NATIONAL HIGH SCHOOL - INTEGRATED SENIOR HIGH SCHOOL",
-        "TAGAYTAY CITY SCIENCE NATIONAL HIGH SCHOOL - INTEGRATED SENIOR HIGH SCHOOL",
-        "TANZA NATIONAL COMPREHESIVE HIGH SCHOOL",
-        "TANZA NATIONAL TRADE SCHOOL",
-        "TERNATE INTEGRATED NATIONAL HIGH SCHOOL",
-        "TERNATE WEST NATIONAL HIGH SCHOOL",
-        "TRECE MARTIREZ CITY NATIONAL HIGH SCHOOL"
-    ]);
-
-    /*
-     * The user's IU list contains "Amaya Sch. of Home Industries".
-     * These aliases make matching tolerant of punctuation, spacing and
-     * common Excel spelling variations.
-     */
-    const IU_ALIASES = {
-        // "AMAYA SCHOOL OF HOME INDUSTRIES": "AMAYA SCH. OF HOME INDUSTRIES",
-        // "AMAYA SCH OF HOME INDUSTRIES": "AMAYA SCH. OF HOME INDUSTRIES",
-        "FRANCISCO P TOLENTINO INTEGRATED HIGH SCHOOL": "FRANCISCO P. TOLENTINO INTEGRATED HIGH SCHOOL",
-        "GEN EMILIO AGUINALDO BAILEN INTEGRATED SCHOOL": "GEN. EMILIO AGUINALDO-BAILEN INTEGRATED SCHOOL",
-        "GEN MARIANO ALVAREZ TECH HIGH SCHOOL": "GEN. MARIANO ALVAREZ TECH. HIGH SCHOOL",
-        "GEN VITO BELARMINO NATIONAL HIGH SCHOOL": "GEN. VITO BELARMINO NATIONAL HIGH SCHOOL",
-        "CONSTANCIO E AURE SR NATIONAL HIGH SCHOOL": "CONSTANCIO E. AURE SR. NATIONAL HIGH SCHOOL"
-    };
-
     function safeNormalizeText(value) {
-        return String(value ?? "")
-            .toUpperCase()
-            .replace(/\s+/g, " ")
-            .trim();
+        return String(value ?? "").toUpperCase().replace(/\s+/g, " ").trim();
+    }
+
+    /* =====================================================
+       IU SCHOOL LIST (user-supplied, saved in the browser)
+    ===================================================== */
+
+    const IU_STORAGE_KEY = "positionSummary.iuSchools";
+
+    const schoolKey = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    let iuSchoolKeys = new Set();
+
+    function setIuList(text, persist = true) {
+
+        const names = String(text ?? "")
+            .split(/\r?\n/)
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        iuSchoolKeys = new Set(names.map(schoolKey));
+
+        if (persist) {
+            try {
+                localStorage.setItem(IU_STORAGE_KEY, names.join("\n"));
+            } catch (e) {
+                /* storage unavailable: the list still works for this session */
+            }
+        }
+
+        return names.length;
+    }
+
+    function loadIuList() {
+        try {
+            const saved = localStorage.getItem(IU_STORAGE_KEY) || "";
+            setIuList(saved, false);
+            return saved;
+        } catch (e) {
+            return "";
+        }
     }
 
     function normalizeSchool(value) {
-        let text = safeNormalizeText(value)
+        return safeNormalizeText(value)
             .replace(/[“”"]/g, "")
             .replace(/\s*-\s*/g, "-");
-
-        text = text
-            .replace(/\bSCHOOL\b/g, "SCHOOL")
-            .replace(/\bSCH\.\b/g, "SCH.");
-
-        const compact = text
-            .replace(/\./g, "")
-            .replace(/-/g, " ")
-            .replace(/[^A-Z0-9 ]/g, "")
-            .replace(/\s+/g, " ")
-            .trim();
-
-        const aliasKey = Object.keys(IU_ALIASES).find(
-            key => safeNormalizeText(key)
-                .replace(/[^A-Z0-9 ]/g, "")
-                .replace(/\s+/g, " ")
-                === compact
-        );
-
-        return aliasKey ? IU_ALIASES[aliasKey] : text;
     }
 
     function isIU(school) {
-        const normalized = normalizeSchool(school);
-        const compact = normalized
-            .replace(/[^A-Z0-9]/g, "");
-
-        for (const item of ADDITIONAL_IU_SCHOOLS) {
-            const itemCompact = item.replace(/[^A-Z0-9]/g, "");
-            if (compact === itemCompact) return true;
-        }
-
-        return false;
+        return iuSchoolKeys.has(schoolKey(school));
     }
 
-    /*
-     * IMPORTANT:
-     * We do NOT use PLANTILLA ASSIGNMENT as the school column when
-     * a real SCHOOL column exists. The fallback is only for workbooks
-     * where the school itself is stored in that field.
-     *
-     * FIX #2: now logs the columns it sees and what it matched,
-     * so a missing-school-column failure is diagnosable from the
-     * console instead of just showing an alert.
-     */
+    /* One shared classifier so Summary 1 and Summary 2 always agree */
+    function normalizePlantillaAssignment(value) {
+        return normalizeDivision(value);
+    }
+
+    /* =====================================================
+       IU SETTINGS PANEL (injected once)
+    ===================================================== */
+
+    function ensureIuPanel() {
+
+        if (document.getElementById("iuSettingsPanel")) return;
+
+        const html = `
+            <section id="iuSettingsPanel"
+                class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mt-6">
+                <h2 class="text-lg font-bold text-slate-800">
+                    IU Schools (for the JHS IU / NON-IU summary)
+                </h2>
+                <p class="text-sm text-slate-500 mt-1">
+                    Paste one school name per line, as it appears in your
+                    PLANTILLA ASSIGNMENT column (punctuation and spacing are ignored).
+                    Leave empty to treat all schools as NON-IU.
+                </p>
+                <textarea id="iuSchoolsInput" rows="6"
+                    class="w-full mt-3 border border-slate-300 rounded-xl p-3 text-sm"
+                    placeholder="One IU school per line"></textarea>
+                <div class="flex items-center gap-3 mt-3">
+                    <button id="saveIuListBtn" type="button"
+                        class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium">
+                        Save IU List
+                    </button>
+                    <span id="iuListStatus" class="text-sm text-slate-500"></span>
+                </div>
+            </section>`;
+
+        const anchor =
+            document.getElementById("configurationSection") ||
+            document.getElementById("summarySection");
+
+        if (anchor && anchor.parentNode) {
+            anchor.insertAdjacentHTML("afterend", html);
+        } else {
+            document.body.insertAdjacentHTML("beforeend", html);
+        }
+
+        const input  = document.getElementById("iuSchoolsInput");
+        const status = document.getElementById("iuListStatus");
+
+        input.value = loadIuList();
+        status.textContent = `${iuSchoolKeys.size} IU school(s) loaded`;
+
+        document.getElementById("saveIuListBtn").addEventListener("click", () => {
+            const count = setIuList(input.value);
+            status.textContent = `Saved ${count} IU school(s)`;
+
+            /* Refresh the JHS table if it is already on screen */
+            if (document.getElementById("jhsSchoolSummaryBody")) {
+                renderJhsSchoolSummary();
+            }
+        });
+    }
+
+    /* =====================================================
+       SCHOOL COLUMN DETECTION
+       PLANTILLA ASSIGNMENT is checked first because for JHS
+       rows it usually holds the school/station name.
+    ===================================================== */
+
     function getRealSchoolColumn() {
-        /*
-         * IMPORTANT:
-         * In the plantilla workbook, PLANTILLA ASSIGNMENT may contain
-         * the actual school/station name for JHS rows.
-         *
-         * Therefore PLANTILLA ASSIGNMENT is intentionally checked FIRST.
-         * This prevents another generic SCHOOL column from being selected
-         * when the JHS school name is actually stored in PLANTILLA ASSIGNMENT.
-         */
+
         const candidates = [
             "PLANTILLA ASSIGNMENT",
             "PLANTILLA ASSIGNMENT / SCHOOL",
@@ -6256,45 +3008,30 @@ Filled/Unfilled is based on Name of Incumbent.
             "SCHOOL"
         ];
 
-        const columns = typeof currentData !== "undefined" && currentData.length
-            ? Object.keys(currentData[0])
-            : [];
+        const columns = currentData.length ? Object.keys(currentData[0]) : [];
 
-        console.log("[JHS Export] Available columns in sheet:", columns);
-
-        const norm = c => (typeof normalize === "function")
-            ? normalize(c)
-            : safeNormalizeText(c).replace(/[^A-Z0-9]/g, "");
+        debugLog("[JHS] Available columns in sheet:", columns);
 
         for (const keyword of candidates) {
-            const key = norm(keyword);
-            const exact = columns.find(c => norm(c) === key);
-
+            const key = normalize(keyword);
+            const exact = columns.find(c => normalize(c) === key);
             if (exact) {
-                console.log(
-                    `[JHS Export] School column matched EXACTLY: "${keyword}" -> "${exact}"`
-                );
-                if (normalize(exact) === normalize("PLANTILLA ASSIGNMENT")) {
-                    console.log(
-                        "[JHS Export] PLANTILLA ASSIGNMENT is being used as the JHS school name."
-                    );
-                }
+                debugLog(`[JHS] School column matched EXACTLY: "${keyword}" -> "${exact}"`);
                 return exact;
             }
         }
 
         for (const keyword of candidates) {
-            const key = norm(keyword);
-            const partial = columns.find(c => norm(c).includes(key));
-
+            const key = normalize(keyword);
+            const partial = columns.find(c => normalize(c).includes(key));
             if (partial) {
-                console.log(`[JHS Export] School column matched PARTIALLY: "${keyword}" -> "${partial}"`);
+                debugLog(`[JHS] School column matched PARTIALLY: "${keyword}" -> "${partial}"`);
                 return partial;
             }
         }
 
         console.warn(
-            "[JHS Export] No school column detected. " +
+            "[JHS] No school column detected. " +
             "Add your real header text to the `candidates` array in getRealSchoolColumn()."
         );
 
@@ -6302,143 +3039,51 @@ Filled/Unfilled is based on Name of Incumbent.
     }
 
     function getAdditionalColumns() {
-        const positionColumn = typeof getPositionColumn === "function"
-            ? getPositionColumn()
-            : null;
 
-        const incumbentColumn = typeof getIncumbentColumn === "function"
-            ? getIncumbentColumn()
-            : null;
+        const positionColumn  = getPositionColumn();
+        const incumbentColumn = getIncumbentColumn();
+        const categoryColumn  = getCategoryColumn();
+        const divisionColumn  = getDivisionColumn();
 
-        const categoryColumn = typeof getCategoryColumn === "function"
-            ? getCategoryColumn()
-            : null;
-
-        const divisionColumn = typeof getDivisionColumn === "function"
-            ? getDivisionColumn()
-            : null;
-
-        /*
-         * JHS SCHOOL SOURCE
-         *
-         * PLANTILLA ASSIGNMENT is deliberately preferred because in the
-         * user's plantilla file it contains the school/station assignment.
-         * Only if it does not exist do we fall back to a normal SCHOOL column.
-         */
-        const columns = currentData.length
-            ? Object.keys(currentData[0])
-            : [];
-
-        const normalized = value => normalize(value);
+        const columns = currentData.length ? Object.keys(currentData[0]) : [];
 
         const plantillaAssignmentColumn =
-            columns.find(c => normalized(c) === normalized("PLANTILLA ASSIGNMENT")) ||
-            columns.find(c => normalized(c).includes(normalized("PLANTILLA ASSIGNMENT"))) ||
+            columns.find(c => normalize(c) === normalize("PLANTILLA ASSIGNMENT")) ||
+            columns.find(c => normalize(c).includes(normalize("PLANTILLA ASSIGNMENT"))) ||
             null;
 
         const schoolColumn = plantillaAssignmentColumn || getRealSchoolColumn();
 
         debugLog("Additional summary columns:", {
-            positionColumn,
-            incumbentColumn,
-            categoryColumn,
-            divisionColumn,
-            plantillaAssignmentColumn,
-            schoolColumn
+            positionColumn, incumbentColumn, categoryColumn,
+            divisionColumn, plantillaAssignmentColumn, schoolColumn
         });
 
         return {
-            positionColumn,
-            incumbentColumn,
-            categoryColumn,
-            divisionColumn,
-            schoolColumn,
-            plantillaAssignmentColumn
+            positionColumn, incumbentColumn, categoryColumn,
+            divisionColumn, schoolColumn, plantillaAssignmentColumn
         };
     }
 
-    /*
-     * Normalize the user's required Plantilla Assignment groups.
-     * Any unmatched value becomes JHS.
-     */
-    function normalizePlantillaAssignment(value) {
-        const text = safeNormalizeText(value)
-            .replace(/\./g, "")
-            .replace(/\s+/g, " ");
+    /* =====================================================
+       ADDITIONAL SUMMARY AREA (HTML)
+    ===================================================== */
 
-        if (!text) return "JHS";
-
-        if (
-            text.includes("OFFICE OF THE SCHOOLS DIVISION SUPERINTENDENT") ||
-            text === "OSDS" ||
-            text.includes(" OSDS")
-        ) return "OSDS";
-
-        if (
-            text.includes("CURRICULUM IMPLEMENTATION DIVISION") ||
-            text === "CID" ||
-            text.includes(" CID")
-        ) return "CID";
-
-        if (
-            text.includes("SCHOOL GOVERNANCE AND OPERATIONS DIVISION") ||
-            text === "SGOD" ||
-            text.includes(" SGOD")
-        ) return "SGOD";
-
-        if (
-            text.includes("DIVISION OF CAVITE ALS") ||
-            text.includes("DIVISION OF CAVITE - ALS") ||
-            text === "ALS"
-        ) return "ALS";
-
-        if (
-            text.includes("KINDERGARTEN EDUCATION") ||
-            text === "KINDER" ||
-            text.includes(" KINDER")
-        ) return "KINDER";
-
-        if (
-            text.includes("ELEMENTARY EDUCATION") ||
-            text === "ELEM" ||
-            text.includes(" ELEM")
-        ) return "ELEM";
-
-        if (
-            //text.includes("SENIOR HIGH SCHOOL EDUCATION") ||
-            //text.includes("SENIOR HIGH SCHOOL") ||
-            text === "SHS" ||
-            text.includes(" SHS")
-        ) return "SHS";
-
-        /*
-         * The explicit requirement says all remaining assignments go to JHS.
-         */
-        return "JHS";
-    }
-
-    /*
-     * FIX #3: log an error instead of silently returning if the
-     * anchor element is missing, and fall back to <body> so the
-     * export buttons still get created (and can still be diagnosed).
-     */
     function ensureAdditionalSummaryArea() {
+
         const existing = document.getElementById("additionalSummaryWrapper");
 
-        if (
-            existing &&
+        if (existing &&
             document.getElementById("plantillaPositionSummarySection") &&
-            document.getElementById("jhsSchoolSummarySection")
-        ) {
+            document.getElementById("jhsSchoolSummarySection")) {
             return;
         }
 
-        if (existing) {
-            existing.remove();
-        }
+        if (existing) existing.remove();
 
         const wrapperHtml = `
             <div id="additionalSummaryWrapper" class="space-y-6 mt-6">
+
                 <section id="plantillaPositionSummarySection"
                     class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
 
@@ -6452,8 +3097,7 @@ Filled/Unfilled is based on Name of Incumbent.
                             </p>
                         </div>
                         <div class="flex gap-3">
-                            <button id="exportPlantillaSummaryBtn"
-                                type="button"
+                            <button id="exportPlantillaSummaryBtn" type="button"
                                 class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium">
                                 ⬇ Export Plantilla Summary
                             </button>
@@ -6474,8 +3118,7 @@ Filled/Unfilled is based on Name of Incumbent.
                                 </tr>
                             </thead>
                             <tbody id="plantillaPositionSummaryBody"></tbody>
-                            <tfoot id="plantillaPositionSummaryFooter"
-                                class="bg-slate-100 font-bold"></tfoot>
+                            <tfoot id="plantillaPositionSummaryFooter" class="bg-slate-100 font-bold"></tfoot>
                         </table>
                     </div>
                 </section>
@@ -6492,8 +3135,7 @@ Filled/Unfilled is based on Name of Incumbent.
                                 GROUPED INTO IU AND NON-IU
                             </p>
                         </div>
-                        <button id="exportJhsSchoolSummaryBtn"
-                            type="button"
+                        <button id="exportJhsSchoolSummaryBtn" type="button"
                             class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium">
                             ⬇ Export JHS IU / NON-IU
                         </button>
@@ -6513,8 +3155,7 @@ Filled/Unfilled is based on Name of Incumbent.
                                 </tr>
                             </thead>
                             <tbody id="jhsSchoolSummaryBody"></tbody>
-                            <tfoot id="jhsSchoolSummaryFooter"
-                                class="bg-slate-100 font-bold"></tfoot>
+                            <tfoot id="jhsSchoolSummaryFooter" class="bg-slate-100 font-bold"></tfoot>
                         </table>
                     </div>
                 </section>
@@ -6529,46 +3170,34 @@ Filled/Unfilled is based on Name of Incumbent.
         }
 
         console.error(
-            "[Additional Summaries] #summarySection was not found in the DOM. " +
-            "Appending the Plantilla/JHS section to the end of <body> instead " +
-            "so the export buttons are still available."
+            "[Additional Summaries] #summarySection was not found. " +
+            "Appending the sections to the end of <body> instead."
         );
 
         document.body.insertAdjacentHTML("beforeend", wrapperHtml);
     }
 
-    function classifyAdditionalRow(row, columns) {
-        const position = String(row[columns.positionColumn] ?? "").trim();
+    /* =====================================================
+       ROW CLASSIFICATION
+    ===================================================== */
 
+    function classifyAdditionalRow(row, columns) {
+
+        const position = String(row[columns.positionColumn] ?? "").trim();
         if (!position) return null;
 
-        const category = typeof determineCategory === "function"
-            ? determineCategory(
-                position,
-                columns.categoryColumn ? row[columns.categoryColumn] : ""
-            )
-            : "";
+        const category = determineCategory(
+            position,
+            columns.categoryColumn ? row[columns.categoryColumn] : ""
+        );
 
-        const rawPlantilla = columns.divisionColumn
-            ? row[columns.divisionColumn]
-            : "";
-
+        const rawPlantilla = columns.divisionColumn ? row[columns.divisionColumn] : "";
         const plantilla = normalizePlantillaAssignment(rawPlantilla);
 
-        const vacant = typeof isVacant === "function"
-            ? isVacant(row[columns.incumbentColumn])
-            : !String(row[columns.incumbentColumn] ?? "").trim();
+        const vacant = isVacant(row[columns.incumbentColumn]);
 
-        /*
-         * SCHOOL NAME RULE:
-         * Prefer PLANTILLA ASSIGNMENT because this is the school/station
-         * value in the user's plantilla data. If it is unavailable, use
-         * the detected school column as a fallback.
-         */
         const schoolSourceColumn =
-            columns.plantillaAssignmentColumn ||
-            columns.schoolColumn ||
-            "";
+            columns.plantillaAssignmentColumn || columns.schoolColumn || "";
 
         const school = schoolSourceColumn
             ? String(row[schoolSourceColumn] ?? "").trim()
@@ -6584,8 +3213,13 @@ Filled/Unfilled is based on Name of Incumbent.
         };
     }
 
+    /* =====================================================
+       SUMMARY 2: PLANTILLA / CATEGORY / POSITION
+    ===================================================== */
+
     function generatePlantillaPositionSummary() {
-        if (typeof currentData === "undefined" || !currentData.length) {
+
+        if (!currentData.length) {
             alert("Please upload and load an Excel worksheet first.");
             return [];
         }
@@ -6605,14 +3239,11 @@ Filled/Unfilled is based on Name of Incumbent.
         const map = new Map();
 
         currentData.forEach(row => {
-            const item = classifyAdditionalRow(row, columns);
-            if (!item || !item.category || item.category === "UNCLASSIFIED") return;
 
-            const key = [
-                item.plantilla,
-                item.category,
-                item.position
-            ].join("|||");
+            const item = classifyAdditionalRow(row, columns);
+            if (!item || item.category === "UNCLASSIFIED") return;
+
+            const key = [item.plantilla, item.category, item.position].join("|||");
 
             if (!map.has(key)) {
                 map.set(key, {
@@ -6625,26 +3256,16 @@ Filled/Unfilled is based on Name of Incumbent.
             }
 
             const target = map.get(key);
-            target.filled += item.filled;
+            target.filled   += item.filled;
             target.unfilled += item.unfilled;
         });
 
-        const order = {
-            OSDS: 1,
-            CID: 2,
-            SGOD: 3,
-            ALS: 4,
-            KINDER: 5,
-            ELEM: 6,
-            SHS: 7,
-            JHS: 8
-        };
+        const order = { OSDS: 1, CID: 2, SGOD: 3, ALS: 4, KINDER: 5, ELEM: 6, SHS: 7, JHS: 8 };
 
         return [...map.values()]
             .sort((a, b) => {
                 const oa = order[a.plantilla] ?? 99;
                 const ob = order[b.plantilla] ?? 99;
-
                 if (oa !== ob) return oa - ob;
                 if (a.category !== b.category) return a.category.localeCompare(b.category);
                 return a.position.localeCompare(b.position);
@@ -6659,7 +3280,8 @@ Filled/Unfilled is based on Name of Incumbent.
     }
 
     function renderPlantillaPositionSummary() {
-        const body = document.getElementById("plantillaPositionSummaryBody");
+
+        const body   = document.getElementById("plantillaPositionSummaryBody");
         const footer = document.getElementById("plantillaPositionSummaryFooter");
 
         if (!body || !footer) return;
@@ -6672,34 +3294,21 @@ Filled/Unfilled is based on Name of Incumbent.
         let totalUnfilled = 0;
 
         data.forEach(item => {
-            totalFilled += item.filled;
+
+            totalFilled   += item.filled;
             totalUnfilled += item.unfilled;
 
             const tr = document.createElement("tr");
             tr.className = "hover:bg-slate-50";
 
             tr.innerHTML = `
-                <td class="border border-slate-200 px-4 py-3 font-semibold">
-                    ${typeof escapeHtml === "function" ? escapeHtml(item.plantilla) : item.plantilla}
-                </td>
-                <td class="border border-slate-200 px-4 py-3">
-                    ${typeof escapeHtml === "function" ? escapeHtml(item.category) : item.category}
-                </td>
-                <td class="border border-slate-200 px-4 py-3">
-                    ${typeof escapeHtml === "function" ? escapeHtml(item.position) : item.position}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center text-emerald-700">
-                    ${item.filled}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center text-red-700">
-                    ${item.unfilled}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center font-bold">
-                    ${item.total}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center font-semibold">
-                    ${item.percentFilled.toFixed(2)}%
-                </td>
+                <td class="border border-slate-200 px-4 py-3 font-semibold">${escapeHtml(item.plantilla)}</td>
+                <td class="border border-slate-200 px-4 py-3">${escapeHtml(item.category)}</td>
+                <td class="border border-slate-200 px-4 py-3">${escapeHtml(item.position)}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center text-emerald-700">${item.filled}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center text-red-700">${item.unfilled}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center font-bold">${item.total}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center font-semibold">${item.percentFilled.toFixed(2)}%</td>
             `;
 
             body.appendChild(tr);
@@ -6709,18 +3318,10 @@ Filled/Unfilled is based on Name of Incumbent.
 
         footer.innerHTML = `
             <tr>
-                <td colspan="3" class="border border-slate-300 px-4 py-4">
-                    GRAND TOTAL
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center text-emerald-700">
-                    ${totalFilled}
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center text-red-700">
-                    ${totalUnfilled}
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center">
-                    ${grandTotal}
-                </td>
+                <td colspan="3" class="border border-slate-300 px-4 py-4">GRAND TOTAL</td>
+                <td class="border border-slate-300 px-4 py-4 text-center text-emerald-700">${totalFilled}</td>
+                <td class="border border-slate-300 px-4 py-4 text-center text-red-700">${totalUnfilled}</td>
+                <td class="border border-slate-300 px-4 py-4 text-center">${grandTotal}</td>
                 <td class="border border-slate-300 px-4 py-4 text-center">
                     ${grandTotal ? ((totalFilled / grandTotal) * 100).toFixed(2) : "0.00"}%
                 </td>
@@ -6728,22 +3329,24 @@ Filled/Unfilled is based on Name of Incumbent.
         `;
 
         const dateElement = document.getElementById("summaryDate");
-        const dateTarget = document.getElementById("plantillaSummaryAsOf");
+        const dateTarget  = document.getElementById("plantillaSummaryAsOf");
 
         if (dateElement?.value && dateTarget) {
             const d = new Date(dateElement.value + "-01T00:00:00");
             dateTarget.textContent =
-                `AS OF ${d.toLocaleString("en-US", {
-                    month: "long",
-                    year: "numeric"
-                }).toUpperCase()} • PER POSITION PER PLANTILLA ASSIGNMENT`;
+                `AS OF ${d.toLocaleString("en-US", { month: "long", year: "numeric" }).toUpperCase()} • PER POSITION PER PLANTILLA ASSIGNMENT`;
         }
 
         return data;
     }
 
+    /* =====================================================
+       SUMMARY 3: JHS BY SCHOOL (IU / NON-IU)
+    ===================================================== */
+
     function generateJhsSchoolSummary() {
-        if (typeof currentData === "undefined" || !currentData.length) {
+
+        if (!currentData.length) {
             alert("Please upload and load an Excel worksheet first.");
             return [];
         }
@@ -6768,14 +3371,11 @@ Filled/Unfilled is based on Name of Incumbent.
         const map = new Map();
 
         currentData.forEach(row => {
+
             const item = classifyAdditionalRow(row, columns);
             if (!item) return;
 
-            /*
-             * Only JHS rows are included.
-             * normalizePlantillaAssignment sends every unrecognized
-             * assignment to JHS, as required.
-             */
+            /* Only JHS rows (every unrecognized assignment is JHS) */
             if (item.plantilla !== "JHS") return;
 
             const school = item.school.trim();
@@ -6783,11 +3383,7 @@ Filled/Unfilled is based on Name of Incumbent.
 
             const group = isIU(school) ? "IU" : "NON-IU";
 
-            const key = [
-                group,
-                normalizeSchool(school),
-                item.position
-            ].join("|||");
+            const key = [group, normalizeSchool(school), item.position].join("|||");
 
             if (!map.has(key)) {
                 map.set(key, {
@@ -6800,33 +3396,28 @@ Filled/Unfilled is based on Name of Incumbent.
             }
 
             const target = map.get(key);
-            target.filled += item.filled;
+            target.filled   += item.filled;
             target.unfilled += item.unfilled;
         });
 
+        const groupOrder = { "NON-IU": 1, "IU": 2 };
+
         return [...map.values()]
             .sort((a, b) => {
-                const groupOrder = {
-                    "NON-IU": 1,
-                    "IU": 2
-                };
-
                 const go = groupOrder[a.group] - groupOrder[b.group];
                 if (go !== 0) return go;
 
-                const schoolOrder = a.school.localeCompare(b.school);
-                if (schoolOrder !== 0) return schoolOrder;
+                const so = a.school.localeCompare(b.school);
+                if (so !== 0) return so;
 
                 return a.position.localeCompare(b.position);
             })
-            .map(item => ({
-                ...item,
-                total: item.filled + item.unfilled
-            }));
+            .map(item => ({ ...item, total: item.filled + item.unfilled }));
     }
 
     function renderJhsSchoolSummary() {
-        const body = document.getElementById("jhsSchoolSummaryBody");
+
+        const body   = document.getElementById("jhsSchoolSummaryBody");
         const footer = document.getElementById("jhsSchoolSummaryFooter");
 
         if (!body || !footer) return;
@@ -6838,11 +3429,11 @@ Filled/Unfilled is based on Name of Incumbent.
         let lastGroup = "";
         let lastSchool = "";
         let schoolNo = 0;
-
         let totalFilled = 0;
         let totalUnfilled = 0;
 
         data.forEach(item => {
+
             if (item.group !== lastGroup) {
                 lastGroup = item.group;
                 lastSchool = "";
@@ -6853,38 +3444,20 @@ Filled/Unfilled is based on Name of Incumbent.
                 lastSchool = item.school;
             }
 
-            totalFilled += item.filled;
+            totalFilled   += item.filled;
             totalUnfilled += item.unfilled;
 
             const tr = document.createElement("tr");
             tr.className = "hover:bg-slate-50";
 
             tr.innerHTML = `
-                <td class="border border-slate-200 px-4 py-3 text-center font-semibold">
-                    ${schoolNo}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 font-bold ${
-                    item.group === "IU"
-                        ? "text-indigo-700"
-                        : "text-slate-700"
-                }">
-                    ${item.group}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 font-semibold">
-                    ${typeof escapeHtml === "function" ? escapeHtml(item.school) : item.school}
-                </td>
-                <td class="border border-slate-200 px-4 py-3">
-                    ${typeof escapeHtml === "function" ? escapeHtml(item.position) : item.position}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center text-emerald-700">
-                    ${item.filled}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center text-red-700">
-                    ${item.unfilled}
-                </td>
-                <td class="border border-slate-200 px-4 py-3 text-center font-bold">
-                    ${item.total}
-                </td>
+                <td class="border border-slate-200 px-4 py-3 text-center font-semibold">${schoolNo}</td>
+                <td class="border border-slate-200 px-4 py-3 font-bold ${item.group === "IU" ? "text-indigo-700" : "text-slate-700"}">${item.group}</td>
+                <td class="border border-slate-200 px-4 py-3 font-semibold">${escapeHtml(item.school)}</td>
+                <td class="border border-slate-200 px-4 py-3">${escapeHtml(item.position)}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center text-emerald-700">${item.filled}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center text-red-700">${item.unfilled}</td>
+                <td class="border border-slate-200 px-4 py-3 text-center font-bold">${item.total}</td>
             `;
 
             body.appendChild(tr);
@@ -6894,37 +3467,31 @@ Filled/Unfilled is based on Name of Incumbent.
 
         footer.innerHTML = `
             <tr>
-                <td colspan="4" class="border border-slate-300 px-4 py-4">
-                    JHS GRAND TOTAL
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center text-emerald-700">
-                    ${totalFilled}
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center text-red-700">
-                    ${totalUnfilled}
-                </td>
-                <td class="border border-slate-300 px-4 py-4 text-center">
-                    ${grandTotal}
-                </td>
+                <td colspan="4" class="border border-slate-300 px-4 py-4">JHS GRAND TOTAL</td>
+                <td class="border border-slate-300 px-4 py-4 text-center text-emerald-700">${totalFilled}</td>
+                <td class="border border-slate-300 px-4 py-4 text-center text-red-700">${totalUnfilled}</td>
+                <td class="border border-slate-300 px-4 py-4 text-center">${grandTotal}</td>
             </tr>
         `;
 
         const dateElement = document.getElementById("summaryDate");
-        const dateTarget = document.getElementById("jhsSchoolSummaryAsOf");
+        const dateTarget  = document.getElementById("jhsSchoolSummaryAsOf");
 
         if (dateElement?.value && dateTarget) {
             const d = new Date(dateElement.value + "-01T00:00:00");
             dateTarget.textContent =
-                `AS OF ${d.toLocaleString("en-US", {
-                    month: "long",
-                    year: "numeric"
-                }).toUpperCase()} • JHS GROUPED INTO IU AND NON-IU`;
+                `AS OF ${d.toLocaleString("en-US", { month: "long", year: "numeric" }).toUpperCase()} • JHS GROUPED INTO IU AND NON-IU`;
         }
 
         return data;
     }
 
+    /* =====================================================
+       EXPORTS
+    ===================================================== */
+
     function exportPlantillaSummary() {
+
         if (typeof XLSX === "undefined") {
             alert("Excel export library is missing.");
             return;
@@ -6941,42 +3508,22 @@ Filled/Unfilled is based on Name of Incumbent.
             ["BREAKDOWN OF FILLED AND UNFILLED POSITIONS"],
             [document.getElementById("plantillaSummaryAsOf")?.textContent || ""],
             [],
-            [
-                "PLANTILLA ASSIGNMENT",
-                "CATEGORY",
-                "POSITION",
-                "FILLED",
-                "UNFILLED",
-                "TOTAL",
-                "% FILLED"
-            ]
+            ["PLANTILLA ASSIGNMENT", "CATEGORY", "POSITION", "FILLED", "UNFILLED", "TOTAL", "% FILLED"]
         ];
 
         data.forEach(item => {
             aoa.push([
-                item.plantilla,
-                item.category,
-                item.position,
-                item.filled,
-                item.unfilled,
-                item.total,
+                item.plantilla, item.category, item.position,
+                item.filled, item.unfilled, item.total,
                 item.percentFilled / 100
             ]);
         });
 
-        const filled = data.reduce((s, x) => s + x.filled, 0);
+        const filled   = data.reduce((s, x) => s + x.filled, 0);
         const unfilled = data.reduce((s, x) => s + x.unfilled, 0);
-        const total = filled + unfilled;
+        const total    = filled + unfilled;
 
-        aoa.push([
-            "GRAND TOTAL",
-            "",
-            "",
-            filled,
-            unfilled,
-            total,
-            total ? filled / total : 0
-        ]);
+        aoa.push(["GRAND TOTAL", "", "", filled, unfilled, total, total ? filled / total : 0]);
 
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -6987,13 +3534,8 @@ Filled/Unfilled is based on Name of Incumbent.
         ];
 
         ws["!cols"] = [
-            { wch: 25 },
-            { wch: 20 },
-            { wch: 45 },
-            { wch: 12 },
-            { wch: 12 },
-            { wch: 12 },
-            { wch: 12 }
+            { wch: 25 }, { wch: 20 }, { wch: 45 },
+            { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }
         ];
 
         for (let r = 4; r < aoa.length; r++) {
@@ -7006,6 +3548,7 @@ Filled/Unfilled is based on Name of Incumbent.
     }
 
     function exportJhsSchoolSummary() {
+
         if (typeof XLSX === "undefined") {
             alert("Excel export library is missing.");
             return;
@@ -7022,15 +3565,7 @@ Filled/Unfilled is based on Name of Incumbent.
             ["JHS SUMMARY BY SCHOOL AND POSITION"],
             [document.getElementById("jhsSchoolSummaryAsOf")?.textContent || ""],
             [],
-            [
-                "NO.",
-                "GROUP",
-                "SCHOOL",
-                "POSITION",
-                "FILLED",
-                "UNFILLED",
-                "TOTAL"
-            ]
+            ["NO.", "GROUP", "SCHOOL", "POSITION", "FILLED", "UNFILLED", "TOTAL"]
         ];
 
         let lastGroup = "";
@@ -7038,6 +3573,7 @@ Filled/Unfilled is based on Name of Incumbent.
         let no = 0;
 
         data.forEach(item => {
+
             if (item.group !== lastGroup) {
                 lastGroup = item.group;
                 lastSchool = "";
@@ -7048,29 +3584,14 @@ Filled/Unfilled is based on Name of Incumbent.
                 lastSchool = item.school;
             }
 
-            aoa.push([
-                no,
-                item.group,
-                item.school,
-                item.position,
-                item.filled,
-                item.unfilled,
-                item.total
-            ]);
+            aoa.push([no, item.group, item.school, item.position,
+                      item.filled, item.unfilled, item.total]);
         });
 
-        const filled = data.reduce((s, x) => s + x.filled, 0);
+        const filled   = data.reduce((s, x) => s + x.filled, 0);
         const unfilled = data.reduce((s, x) => s + x.unfilled, 0);
 
-        aoa.push([
-            "",
-            "",
-            "JHS GRAND TOTAL",
-            "",
-            filled,
-            unfilled,
-            filled + unfilled
-        ]);
+        aoa.push(["", "", "JHS GRAND TOTAL", "", filled, unfilled, filled + unfilled]);
 
         const wb = XLSX.utils.book_new();
         const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -7081,13 +3602,8 @@ Filled/Unfilled is based on Name of Incumbent.
         ];
 
         ws["!cols"] = [
-            { wch: 8 },
-            { wch: 12 },
-            { wch: 55 },
-            { wch: 40 },
-            { wch: 12 },
-            { wch: 12 },
-            { wch: 12 }
+            { wch: 8 }, { wch: 12 }, { wch: 55 }, { wch: 40 },
+            { wch: 12 }, { wch: 12 }, { wch: 12 }
         ];
 
         XLSX.utils.book_append_sheet(wb, ws, "JHS IU NON-IU");
@@ -7100,54 +3616,37 @@ Filled/Unfilled is based on Name of Incumbent.
         renderJhsSchoolSummary();
     }
 
-    /*
-     * Public functions are exposed so the existing application
-     * can also call them manually if desired.
-     */
     window.generatePlantillaPositionSummary = generatePlantillaPositionSummary;
-    window.renderPlantillaPositionSummary = renderPlantillaPositionSummary;
-    window.generateJhsSchoolSummary = generateJhsSchoolSummary;
-    window.renderJhsSchoolSummary = renderJhsSchoolSummary;
-    window.generateAllAdditionalSummaries = generateAllAdditionalSummaries;
-    window.exportPlantillaSummary = exportPlantillaSummary;
-    window.exportJhsSchoolSummary = exportJhsSchoolSummary;
+    window.renderPlantillaPositionSummary   = renderPlantillaPositionSummary;
+    window.generateJhsSchoolSummary         = generateJhsSchoolSummary;
+    window.renderJhsSchoolSummary           = renderJhsSchoolSummary;
+    window.generateAllAdditionalSummaries   = generateAllAdditionalSummaries;
+    window.exportPlantillaSummary           = exportPlantillaSummary;
+    window.exportJhsSchoolSummary           = exportJhsSchoolSummary;
 
     /*
-     * FIX #1 (the main bug):
-     * Use EVENT DELEGATION on `document` instead of attaching click
-     * listeners directly to the button elements. The buttons get
-     * destroyed and recreated every time the sheet dropdown changes
-     * and "Generate Summary" is clicked again — direct listeners on
-     * the old buttons are lost when those elements are removed, and
-     * nothing re-attaches listeners to the newly created buttons.
-     * A single delegated listener on `document`, by contrast, keeps
-     * working no matter how many times the buttons are rebuilt,
-     * because it checks event.target.id at click time rather than
-     * relying on a reference to a specific (possibly stale) element.
+     * Event delegation: the export buttons are destroyed and rebuilt
+     * whenever the sheet changes, so listeners must live on `document`.
      */
     document.addEventListener("click", function (event) {
         if (event.target && event.target.id === "exportPlantillaSummaryBtn") {
             exportPlantillaSummary();
         }
-
         if (event.target && event.target.id === "exportJhsSchoolSummaryBtn") {
             exportJhsSchoolSummary();
         }
     });
 
     function initializeAdditionalSummaries() {
+
+        ensureIuPanel();
         ensureAdditionalSummaryArea();
 
         document.getElementById("sheetSelect")
             ?.addEventListener("change", () => {
                 const sections = document.getElementById("additionalSummaryWrapper");
                 if (sections) sections.remove();
-
-                /*
-                 * The new sheet is not summarized until the user clicks
-                 * Generate Summary. The Generate workflow will recreate
-                 * the sections safely.
-                 */
+                /* Recreated on the next "Generate Summary" click */
             });
     }
 
